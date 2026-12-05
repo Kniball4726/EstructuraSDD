@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sdd-scaffolder"
+version = "1.0.0"
+description = "Automatización en Python para generar scaffolding de Spec-Driven Development (SDD)."
+readme = "README.md"
+requires-python = ">=3.11"
+
+[project.scripts]
+sdd-init = "sdd_scaffolder.cli:main"
+sdd = "sdd_scaffolder.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sdd_scaffolder*"]
+
+[tool.setuptools.package-data]
+sdd_scaffolder = [
+    "template_files/*.tmpl",
+    "template_files/opencode_commands/*.tmpl",
+    "template_files/ide/*.tmpl",
+]

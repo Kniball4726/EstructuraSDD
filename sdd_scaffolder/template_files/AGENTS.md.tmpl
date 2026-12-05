@@ -1,0 +1,22 @@
+# AGENTS.md — $project_name
+
+Guía operativa para agentes de IA y colaboradores que trabajen en **$project_name** siguiendo Spec-Driven Development (SDD).
+
+## Principios de trabajo SDD
+
+1. **Primero la especificación:** Ninguna funcionalidad se implementa sin una especificación aprobada en `specs/<NNN>/spec.md`.
+2. **Constitución del proyecto:** Respetar siempre las reglas de arquitectura, calidad y estilo definidas en `$constitution_path`.
+3. **Flujo obligatorio por iteración:**
+   - Definir alcance y requisitos en `specs/<NNN>/spec.md`.
+   - Diseñar la solución técnica en `specs/<NNN>/plan.md`.
+   - Desglosar y ejecutar tareas verificables en `specs/<NNN>/tasks.md`.
+   - Validar con pruebas automatizadas en `tests/`.
+4. **Memoria viva:** Registrar decisiones clave, aprendizajes y contexto persistente en `MEMORY.md`.
+
+## Estructura del repositorio
+
+$agents_line
+- `$constitution_path`: principios inmutables, stack y estándares técnicos.
+- `specs/`: especificaciones numeradas secuencialmente (`001/`, `002/`, `003/`...).
+- `tests/`: pruebas unitarias, de integración y aceptación.
+- `$src_dir/`: código fuente del proyecto.

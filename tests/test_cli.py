@@ -1,0 +1,148 @@
+"""Pruebas para la interfaz CLI y el formateador de árbol."""
+
+from __future__ import annotations
+
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+from sdd_scaffolder.cli import main
+from sdd_scaffolder.tree_formatter import format_directory_tree
+
+
+class TestCli(unittest.TestCase):
+    def test_interactive_prompt_reprompts_on_invalid_input(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            answers = iter(["", "bad/name", "proyecto-real", "99", "2,7"])
+            out = io.StringIO()
+            err = io.StringIO()
+
+            exit_code = main(
+                argv=["--output", tmp],
+                input_fn=lambda _prompt: next(answers),
+                out_stream=out,
+                err_stream=err,
+            )
+
+            self.assertEqual(exit_code, 0)
+            root = Path(tmp) / "proyecto-real"
+            self.assertTrue((root / "specs" / "001" / "spec.md").is_file())
+            self.assertTrue((root / "GEMINI.md").is_file())
+            self.assertTrue((root / ".codex" / "config.toml").is_file())
+            self.assertFalse((root / "opencode.json").exists())
+            self.assertIn("Antigravity, ChatGPT / Codex", out.getvalue())
+            self.assertIn("proyecto-real/", out.getvalue())
+            self.assertIn("Error:", err.getvalue())
+
+    def test_cli_ide_flag_supports_multi_selection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+
+            exit_code = main(
+                argv=["mi-grok-app", "--output", tmp, "--ide", "grok,cursor"],
+                out_stream=out,
+                err_stream=err,
+            )
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(err.getvalue(), "")
+            root = Path(tmp) / "mi-grok-app"
+            self.assertTrue((root / "GROK.md").is_file())
+            self.assertTrue((root / ".cursor" / "rules" / "sdd.mdc").is_file())
+            self.assertIn("Grok, Cursor", out.getvalue())
+
+    def test_non_interactive_positional_argument(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+
+            exit_code = main(
+                argv=["mi-cli-app", "--output", tmp, "--src-dir", "core"],
+                out_stream=out,
+                err_stream=err,
+            )
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(err.getvalue(), "")
+            self.assertTrue((Path(tmp) / "mi-cli-app" / "core").is_dir())
+
+    def test_keyboard_interrupt_returns_130(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+
+            def _interrupt(_prompt: str) -> str:
+                raise KeyboardInterrupt
+
+            exit_code = main(
+                argv=["--output", tmp],
+                input_fn=_interrupt,
+                out_stream=out,
+                err_stream=err,
+            )
+
+            self.assertEqual(exit_code, 130)
+            self.assertIn("cancelada", err.getvalue().lower())
+
+    def test_tree_formatter_ascii_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "demo"
+            (root / "docs").mkdir(parents=True)
+            (root / "docs" / "constitution.md").write_text("# test", encoding="utf-8")
+            (root / ".git" / "objects").mkdir(parents=True)
+
+            rendered = format_directory_tree(root, encoding="ascii")
+            self.assertIn("demo/", rendered)
+            self.assertIn("|-- .git/", rendered)
+            self.assertNotIn("objects/", rendered)
+            self.assertIn("\\-- docs/", rendered)
+            self.assertIn("    \\-- constitution.md", rendered)
+
+    def test_cli_add_spec_subcommand(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_init = io.StringIO()
+            err_init = io.StringIO()
+            self.assertEqual(
+                main(
+                    argv=["mi-app", "--output", tmp, "--preset", "python"],
+                    out_stream=out_init,
+                    err_stream=err_init,
+                ),
+                0,
+            )
+
+            project_dir = str(Path(tmp) / "mi-app")
+            out_spec = io.StringIO()
+            err_spec = io.StringIO()
+            exit_code = main(
+                argv=["add-spec", project_dir, "--title", "Login OAuth"],
+                out_stream=out_spec,
+                err_stream=err_spec,
+            )
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(err_spec.getvalue(), "")
+            self.assertIn("002", out_spec.getvalue())
+            spec_file = Path(tmp) / "mi-app" / "specs" / "002" / "spec.md"
+            self.assertTrue(spec_file.is_file())
+            self.assertIn("Login OAuth", spec_file.read_text(encoding="utf-8"))
+
+    def test_cli_git_flag_initializes_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            err = io.StringIO()
+            exit_code = main(
+                argv=["mi-repo", "--output", tmp, "--git"],
+                out_stream=out,
+                err_stream=err,
+            )
+
+            self.assertEqual(exit_code, 0)
+            self.assertTrue((Path(tmp) / "mi-repo" / ".git").is_dir())
+            self.assertIn("Git inicializado", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

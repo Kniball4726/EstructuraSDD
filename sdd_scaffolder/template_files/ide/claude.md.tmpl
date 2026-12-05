@@ -1,0 +1,10 @@
+# CLAUDE.md — $project_name
+
+Instrucciones operativas para **Claude Code** en **$project_name** siguiendo Spec-Driven Development (SDD).
+
+## Reglas de trabajo
+
+- Consulta `AGENTS.md`, `MEMORY.md` y `$constitution_path` al iniciar cualquier tarea.
+- Sigue el ciclo SDD en `specs/<NNN>/` (`spec.md` -> `plan.md` -> `tasks.md`) antes de editar `$src_dir/`.
+- Usa los comandos de `.claude/commands/` (`/spec`, `/plan`, `/tasks`, `/implement`) y las skills en `.claude/skills/`.
+- Valida cada cambio ejecutando las pruebas en `tests/` y actualiza `MEMORY.md` con decisiones relevantes.

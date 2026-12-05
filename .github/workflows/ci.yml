@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit and integration tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Install package and run CLI smoke test
+        shell: python
+        run: |
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          subprocess.run([sys.executable, "-m", "pip", "install", "--upgrade", "pip"], check=True)
+          subprocess.run([sys.executable, "-m", "pip", "install", "."], check=True)
+
+          cli = shutil.which("sdd-init")
+          if not cli:
+              raise RuntimeError("No se encontró el comando 'sdd-init' tras pip install .")
+
+          with tempfile.TemporaryDirectory() as tmp:
+              tmp_path = Path(tmp)
+              subprocess.run(
+                  [cli, "ci-demo", "--output", str(tmp_path), "--ide", "all", "--preset", "python", "--git"],
+                  check=True,
+              )
+              subprocess.run(
+                  [cli, "add-spec", str(tmp_path / "ci-demo"), "--title", "Smoke CI"],
+                  check=True,
+              )
+              assert (tmp_path / "ci-demo" / "opencode.json").is_file()
+              assert (tmp_path / "ci-demo" / "GEMINI.md").is_file()
+              assert (tmp_path / "ci-demo" / "specs" / "002" / "spec.md").is_file()
