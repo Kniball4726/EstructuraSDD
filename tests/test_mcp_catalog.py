@@ -6,10 +6,12 @@ import json
 import tempfile
 import tomllib
 import unittest
+from dataclasses import MISSING, fields
 from pathlib import Path
 
 from sdd_scaffolder import (
     MCP_ORDER,
+    McpServerDef,
     ScaffoldConfig,
     ValidationError,
     create_sdd_project,
@@ -65,6 +67,20 @@ class TestMcpCatalog(unittest.TestCase):
                 {"filesystem", "github", "context7"},
             )
             self.assertIn("GITHUB_PERSONAL_ACCESS_TOKEN", grok_toml["mcp"]["servers"]["github"]["env"])
+
+    def test_mcp_server_def_uses_default_factory_for_py311_compatibility(self) -> None:
+        env_field = next(f for f in fields(McpServerDef) if f.name == "env")
+        self.assertIs(env_field.default, MISSING)
+        self.assertIsNot(env_field.default_factory, MISSING)
+
+        server = McpServerDef(
+            key="demo",
+            display_name="Demo",
+            description="Demo MCP",
+            command="npx",
+            args=("-y", "demo-mcp"),
+        )
+        self.assertEqual(dict(server.env), {})
 
     def test_invalid_mcp_in_config_raises_validation_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
+
+_EMPTY_ENV: Mapping[str, str] = MappingProxyType({})
+
+
+def _empty_env() -> Mapping[str, str]:
+    """Devuelve un mapping vacío inmutable compatible con dataclasses en Python 3.11+."""
+    return _EMPTY_ENV
 
 
 @dataclass(frozen=True)
@@ -17,7 +24,7 @@ class McpServerDef:
     description: str
     command: str
     args: tuple[str, ...]
-    env: Mapping[str, str] = MappingProxyType({})
+    env: Mapping[str, str] = field(default_factory=_empty_env)
 
 
 DEFAULT_MCPS: tuple[str, ...] = ()
