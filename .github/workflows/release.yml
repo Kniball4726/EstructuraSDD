@@ -30,6 +30,9 @@ jobs:
         shell: python
         run: |
           import os
+          import sys
+
+          sys.path.insert(0, os.getcwd())
           import sdd_scaffolder
 
           tag_version = os.environ["GITHUB_REF_NAME"].removeprefix("v")

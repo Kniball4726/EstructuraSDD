@@ -131,11 +131,12 @@ def run_init_command(
         )
         if dry_run:
             plan = build_scaffold_plan(config)
-            planned_files = [config.project_root / rel_path for rel_path, _ in plan.files]
+            resolved_root = config.project_root.resolve()
+            planned_files = [resolved_root / rel_path for rel_path, _ in plan.files]
             print("", file=out_stream)
             print(
                 format_dry_run_preview(
-                    config.project_root.resolve(),
+                    resolved_root,
                     planned_files,
                     out_style,
                     action_label="Archivos que se crearían",

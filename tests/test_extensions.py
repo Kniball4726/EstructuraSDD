@@ -46,7 +46,7 @@ class TestExtensions(unittest.TestCase):
             self.assertTrue((project_root / ".cursor" / "mcp.json").is_file())
             # El opencode.json previo no se sobrescribe sin overwrite=True
             self.assertEqual(opencode_json.read_text(encoding="utf-8"), original_content)
-            self.assertIn(opencode_json, result.skipped_files)
+            self.assertIn(opencode_json.resolve(), result.skipped_files)
 
             audit = audit_sdd_project(project_root)
             self.assertTrue(audit.is_healthy)
