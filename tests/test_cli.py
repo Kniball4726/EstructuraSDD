@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from sdd_scaffolder import __version__
 from sdd_scaffolder.cli import main
 from sdd_scaffolder.tree_formatter import format_directory_tree
 
@@ -14,7 +15,7 @@ from sdd_scaffolder.tree_formatter import format_directory_tree
 class TestCli(unittest.TestCase):
     def test_interactive_prompt_reprompts_on_invalid_input(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            answers = iter(["", "bad/name", "proyecto-real", "99", "2,7"])
+            answers = iter(["", "bad/name", "proyecto-real", "99", "2,7", "", ""])
             out = io.StringIO()
             err = io.StringIO()
 
@@ -145,7 +146,7 @@ class TestCli(unittest.TestCase):
 
     def test_interactive_mcp_prompt_when_ide_supports_mcp(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            answers = iter(["mi-mcp-app", "1", "99", "1,3"])
+            answers = iter(["mi-mcp-app", "1", "99", "1,3", "2", "n"])
             out = io.StringIO()
             err = io.StringIO()
 
@@ -197,6 +198,54 @@ class TestCli(unittest.TestCase):
                 0,
             )
             self.assertIn("OK (saludable)", out_doc.getvalue())
+
+    def test_cli_version_flag(self) -> None:
+        out = io.StringIO()
+        err = io.StringIO()
+        code = main(argv=["--version"], out_stream=out, err_stream=err)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.getvalue().strip(), f"sdd-init {__version__}")
+
+    def test_cli_add_ide_and_add_mcp_subcommands(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project_dir = Path(tmp) / "app-ext"
+            self.assertEqual(
+                main(
+                    argv=["app-ext", "--output", tmp, "--ide", "opencode"],
+                    out_stream=io.StringIO(),
+                    err_stream=io.StringIO(),
+                ),
+                0,
+            )
+
+            out_ide = io.StringIO()
+            err_ide = io.StringIO()
+            self.assertEqual(
+                main(
+                    argv=["add-ide", str(project_dir), "--ide", "cursor,grok"],
+                    out_stream=out_ide,
+                    err_stream=err_ide,
+                ),
+                0,
+            )
+            self.assertIn("Cursor, Grok", out_ide.getvalue())
+            self.assertTrue((project_dir / ".cursor" / "rules" / "sdd.mdc").is_file())
+            self.assertTrue((project_dir / "GROK.md").is_file())
+
+            out_mcp = io.StringIO()
+            err_mcp = io.StringIO()
+            self.assertEqual(
+                main(
+                    argv=["add-mcp", str(project_dir), "--mcp", "filesystem,context7"],
+                    out_stream=out_mcp,
+                    err_stream=err_mcp,
+                ),
+                0,
+            )
+            self.assertIn("Filesystem, Context7", out_mcp.getvalue())
+            self.assertIn("opencode.json", out_mcp.getvalue())
+            self.assertIn(".cursor/mcp.json", out_mcp.getvalue())
+            self.assertIn(".grok/config.toml", out_mcp.getvalue())
 
 
 if __name__ == "__main__":

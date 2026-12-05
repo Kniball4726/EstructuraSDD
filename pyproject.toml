@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdd-scaffolder"
-version = "1.1.1"
+dynamic = ["version"]
 description = "Automatización en Python para generar, extender y auditar proyectos de Spec-Driven Development (SDD) multi-IDE."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Kniball4726" }]
 keywords = ["sdd", "spec-driven-development", "scaffolding", "cli", "opencode", "antigravity", "mcp"]
@@ -15,7 +16,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -24,14 +24,22 @@ classifiers = [
     "Topic :: Software Development :: Code Generators",
 ]
 
+[project.optional-dependencies]
+dev = ["ruff", "pyinstaller", "setuptools>=77.0"]
+
 [project.urls]
 Homepage = "https://github.com/Kniball4726/EstructuraSDD"
 Repository = "https://github.com/Kniball4726/EstructuraSDD"
 Issues = "https://github.com/Kniball4726/EstructuraSDD/issues"
+Changelog = "https://github.com/Kniball4726/EstructuraSDD/blob/master/CHANGELOG.md"
+Documentation = "https://github.com/Kniball4726/EstructuraSDD/blob/master/docs/INSTALL.md"
 
 [project.scripts]
 sdd-init = "sdd_scaffolder.cli:main"
 sdd = "sdd_scaffolder.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "sdd_scaffolder._version.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["sdd_scaffolder*"]
@@ -42,3 +50,11 @@ sdd_scaffolder = [
     "template_files/opencode_commands/*.tmpl",
     "template_files/ide/*.tmpl",
 ]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]

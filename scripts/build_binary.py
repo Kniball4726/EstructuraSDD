@@ -55,6 +55,8 @@ def verify_binary(binary_path: Path) -> None:
         tmp_dir = Path(tmp)
         project_dir = tmp_dir / "smoke-sdd"
 
+        subprocess.run([str(binary_path), "--version"], check=True)
+
         subprocess.run(
             [
                 str(binary_path),
@@ -96,6 +98,17 @@ def verify_binary(binary_path: Path) -> None:
 
         if not (project_dir / "specs" / "002" / "spec.md").is_file():
             raise RuntimeError("Smoke test fallido: add-spec no creó specs/002/spec.md")
+
+        subprocess.run(
+            [str(binary_path), "add-ide", str(project_dir), "--ide", "cursor"],
+            check=True,
+        )
+        subprocess.run(
+            [str(binary_path), "add-mcp", str(project_dir), "--mcp", "github"],
+            check=True,
+        )
+        if not (project_dir / ".cursor" / "mcp.json").is_file():
+            raise RuntimeError("Smoke test fallido: add-ide/add-mcp no generó .cursor/mcp.json")
 
         subprocess.run(
             [str(binary_path), "doctor", str(project_dir)],

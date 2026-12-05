@@ -1,0 +1,178 @@
+"""Handler del comando principal `init` (creación interactiva, flags y `--dry-run`)."""
+
+from __future__ import annotations
+
+from typing import TextIO
+
+from ._version import __version__
+from .blueprint import build_scaffold_plan
+from .cli_banner import print_welcome_banner
+from .cli_parsers import build_init_parser
+from .cli_presentation import format_dry_run_preview, format_next_steps
+from .cli_prompts import (
+    InputFn,
+    prompt_git_init,
+    prompt_ide_selection,
+    prompt_mcp_selection,
+    prompt_preset_selection,
+    prompt_project_name,
+)
+from .cli_style import CliStyler, resolve_color_enabled
+from .config import ScaffoldConfig
+from .generator import ProjectExistsError, create_sdd_project
+from .git_ops import GitInitError
+from .ide_profiles import DEFAULT_IDES, IDE_PROFILES
+from .mcp_catalog import DEFAULT_MCPS, MCP_CATALOG, ides_support_project_mcp
+from .presets import DEFAULT_PRESET_NAME
+from .tree_formatter import format_directory_tree
+from .validators import ValidationError, validate_ides, validate_mcps, validate_preset_name
+
+
+def _resolve_init_config(
+    args_list: list[str],
+    input_fn: InputFn,
+    out_stream: TextIO,
+    err_stream: TextIO,
+    *,
+    force_no_color: bool = False,
+) -> tuple[ScaffoldConfig, bool, CliStyler, CliStyler]:
+    """Parsea argumentos, ejecuta prompts interactivos faltantes y arma `ScaffoldConfig`."""
+    args = build_init_parser().parse_args(args_list)
+    no_color = force_no_color or args.no_color
+    out_style = CliStyler(resolve_color_enabled(out_stream, no_color=no_color))
+    err_style = CliStyler(resolve_color_enabled(err_stream, no_color=no_color))
+
+    interactive_mode = args.project_name is None
+    if interactive_mode:
+        print_welcome_banner(out_stream, out_style, version=__version__, no_banner=args.no_banner)
+
+    project_name = (
+        args.project_name
+        if not interactive_mode
+        else prompt_project_name(input_fn=input_fn, err_stream=err_stream, styler=err_style)
+    )
+
+    if args.ide is not None:
+        selected_ides = validate_ides(args.ide)
+    elif interactive_mode:
+        selected_ides = prompt_ide_selection(
+            input_fn=input_fn,
+            out_stream=out_stream,
+            err_stream=err_stream,
+            styler=out_style,
+        )
+    else:
+        selected_ides = DEFAULT_IDES
+
+    if args.mcp is not None:
+        selected_mcps = validate_mcps(args.mcp)
+    elif interactive_mode and ides_support_project_mcp(selected_ides):
+        selected_mcps = prompt_mcp_selection(
+            input_fn=input_fn,
+            out_stream=out_stream,
+            err_stream=err_stream,
+            styler=out_style,
+        )
+    else:
+        selected_mcps = DEFAULT_MCPS
+
+    if args.preset is not None:
+        selected_preset = validate_preset_name(args.preset)
+    elif interactive_mode:
+        selected_preset = prompt_preset_selection(
+            input_fn=input_fn,
+            out_stream=out_stream,
+            err_stream=err_stream,
+            styler=out_style,
+        )
+    else:
+        selected_preset = DEFAULT_PRESET_NAME
+
+    if args.git:
+        init_git = True
+    elif interactive_mode and not args.dry_run:
+        init_git = prompt_git_init(
+            input_fn=input_fn, err_stream=err_stream, styler=err_style
+        )
+    else:
+        init_git = False
+
+    config = ScaffoldConfig(
+        project_name=project_name,
+        base_dir=args.output,
+        src_dir=args.src_dir,
+        ides=selected_ides,
+        mcps=selected_mcps,
+        preset=selected_preset,
+        init_git=init_git,
+        templates_dir=args.templates_dir,
+        overwrite=args.force,
+    )
+    return config, args.dry_run, out_style, err_style
+
+
+def run_init_command(
+    args_list: list[str],
+    input_fn: InputFn,
+    out_stream: TextIO,
+    err_stream: TextIO,
+    *,
+    force_no_color: bool = False,
+) -> int:
+    """Ejecuta el flujo de creación (o vista previa `--dry-run`) de un proyecto SDD."""
+    err_style = CliStyler(resolve_color_enabled(err_stream, no_color=force_no_color))
+    try:
+        config, dry_run, out_style, err_style = _resolve_init_config(
+            args_list,
+            input_fn,
+            out_stream,
+            err_stream,
+            force_no_color=force_no_color,
+        )
+        if dry_run:
+            plan = build_scaffold_plan(config)
+            planned_files = [config.project_root / rel_path for rel_path, _ in plan.files]
+            print("", file=out_stream)
+            print(
+                format_dry_run_preview(
+                    config.project_root.resolve(),
+                    planned_files,
+                    out_style,
+                    action_label="Archivos que se crearían",
+                ),
+                file=out_stream,
+            )
+            return 0
+
+        result = create_sdd_project(config)
+    except (KeyboardInterrupt, EOFError):
+        print(err_style.warn("\nOperación cancelada por el usuario."), file=err_stream)
+        return 130
+    except (ValidationError, ProjectExistsError, GitInitError, OSError) as exc:
+        print(err_style.error(f"Error: {exc}"), file=err_stream)
+        return 1
+
+    ide_names = ", ".join(IDE_PROFILES[key].display_name for key in config.ides)
+    print(
+        out_style.success(
+            f"\nScaffolding SDD creado correctamente en: {result.project_root.resolve()}"
+        ),
+        file=out_stream,
+    )
+    print(f"Entorno(s) configurado(s): {ide_names}", file=out_stream)
+    if config.mcps:
+        mcp_names = ", ".join(MCP_CATALOG[key].display_name for key in config.mcps)
+        print(f"Servidores MCP preconfigurados: {mcp_names}", file=out_stream)
+    if result.git_initialized:
+        print(out_style.info("Repositorio Git inicializado correctamente."), file=out_stream)
+    print("", file=out_stream)
+    print(
+        format_directory_tree(
+            result.project_root,
+            encoding=getattr(out_stream, "encoding", "utf-8"),
+        ),
+        file=out_stream,
+    )
+    print("", file=out_stream)
+    print(format_next_steps(result.project_root, config.ides, out_style), file=out_stream)
+    return 0

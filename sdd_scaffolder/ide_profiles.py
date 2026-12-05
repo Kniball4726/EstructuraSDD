@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .suggestions import format_suggestion
+
 
 @dataclass(frozen=True)
 class IdeProfile:
@@ -135,8 +137,9 @@ def parse_ide_selection(raw: str) -> tuple[str, ...]:
             key = token
         else:
             valid = ", ".join(IDE_ORDER)
+            suggestion = format_suggestion(token, IDE_ORDER)
             raise ValueError(
-                f"IDE '{token}' no reconocido. Opciones válidas: {valid} (o 'all')."
+                f"IDE '{token}' no reconocido.{suggestion} Opciones válidas: {valid} (o 'all')."
             )
 
         if key not in seen:

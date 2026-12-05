@@ -6,8 +6,9 @@ import re
 from datetime import date
 from pathlib import Path
 
-from .config import DEFAULT_SRC_DIR, SpecResult
+from .config import SpecResult
 from .presets import DEFAULT_PRESET_NAME
+from .project_discovery import InvalidProjectError, detect_src_dir
 from .templates import render_plan_md, render_spec_md, render_tasks_md
 from .validators import (
     validate_directory_name,
@@ -16,11 +17,8 @@ from .validators import (
 )
 
 _LEADING_DIGITS_PATTERN = re.compile(r"^(\d+)")
-_NON_SOURCE_DIRS = frozenset({"docs", "specs", "tests"})
 
-
-class InvalidProjectError(FileNotFoundError):
-    """Error lanzado cuando la ruta destino no es un proyecto SDD válido."""
+__all__ = ["InvalidProjectError", "add_spec_iteration", "detect_src_dir", "find_next_spec_id"]
 
 
 def find_next_spec_id(specs_dir: Path, width: int = 3) -> str:
@@ -41,23 +39,6 @@ def find_next_spec_id(specs_dir: Path, width: int = 3) -> str:
 
     next_num = max_num + 1
     return str(next_num).zfill(detected_width)
-
-
-def _detect_src_dir(project_root: Path) -> str:
-    """Detecta la carpeta de código fuente existente o usa el valor por defecto."""
-    if (project_root / DEFAULT_SRC_DIR).is_dir():
-        return DEFAULT_SRC_DIR
-
-    candidates = [
-        entry.name
-        for entry in project_root.iterdir()
-        if entry.is_dir()
-        and not entry.name.startswith(".")
-        and entry.name.lower() not in _NON_SOURCE_DIRS
-    ]
-    if len(candidates) == 1:
-        return candidates[0]
-    return DEFAULT_SRC_DIR
 
 
 def add_spec_iteration(
@@ -86,7 +67,7 @@ def add_spec_iteration(
     effective_src_dir = (
         validate_directory_name(src_dir, field_label="carpeta de código")
         if src_dir is not None
-        else _detect_src_dir(resolved_root)
+        else detect_src_dir(resolved_root)
     )
     effective_date = created_on or date.today()
     project_name = resolved_root.name

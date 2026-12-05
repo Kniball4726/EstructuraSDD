@@ -1,5 +1,6 @@
 """Generador automatizado de scaffolding para Spec-Driven Development (SDD)."""
 
+from ._version import __version__
 from .blueprint import build_scaffold_plan
 from .config import (
     DEFAULT_AGENT_DIRS,
@@ -11,7 +12,20 @@ from .config import (
     ScaffoldResult,
     SpecResult,
 )
-from .doctor import ProjectAudit, SpecAudit, audit_sdd_project, format_audit_report
+from .doctor import (
+    ProjectAudit,
+    SpecAudit,
+    audit_sdd_project,
+    audit_to_dict,
+    format_audit_json,
+    format_audit_report,
+)
+from .extensions import (
+    IdeAdditionResult,
+    McpAdditionResult,
+    add_ides_to_project,
+    add_mcps_to_project,
+)
 from .generator import ProjectExistsError, create_sdd_project
 from .git_ops import GitInitError, init_git_repository
 from .ide_profiles import (
@@ -35,6 +49,7 @@ from .specs import InvalidProjectError, add_spec_iteration, find_next_spec_id
 from .validators import ValidationError
 
 __all__ = [
+    "__version__",
     "DEFAULT_AGENT_DIRS",
     "DEFAULT_AGENT_SUBDIRS",
     "DEFAULT_IDE",
@@ -49,8 +64,10 @@ __all__ = [
     "MCP_ORDER",
     "PRESETS",
     "GitInitError",
+    "IdeAdditionResult",
     "IdeProfile",
     "InvalidProjectError",
+    "McpAdditionResult",
     "McpServerDef",
     "ProjectAudit",
     "ProjectExistsError",
@@ -61,11 +78,15 @@ __all__ = [
     "SpecAudit",
     "SpecResult",
     "ValidationError",
+    "add_ides_to_project",
+    "add_mcps_to_project",
     "add_spec_iteration",
     "audit_sdd_project",
+    "audit_to_dict",
     "build_scaffold_plan",
     "create_sdd_project",
     "find_next_spec_id",
+    "format_audit_json",
     "format_audit_report",
     "get_preset",
     "ides_support_project_mcp",

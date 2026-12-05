@@ -1,0 +1,129 @@
+"""Prompts interactivos de consola para la interfaz CLI de `sdd-init`."""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Callable
+from typing import TextIO
+
+from .cli_style import CliStyler
+from .ide_profiles import IDE_ORDER, IDE_PROFILES
+from .mcp_catalog import MCP_CATALOG, MCP_ORDER
+from .presets import PRESET_ORDER, PRESETS, parse_preset_selection
+from .validators import ValidationError, validate_ides, validate_mcps, validate_project_name
+
+InputFn = Callable[[str], str]
+
+_YES_TOKENS = frozenset({"s", "si", "sí", "y", "yes"})
+_NO_TOKENS = frozenset({"", "n", "no"})
+
+
+def prompt_project_name(
+    input_fn: InputFn = input,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+) -> str:
+    """Solicita interactivamente un nombre válido de proyecto hasta recibir uno correcto."""
+    style = styler or CliStyler(enabled=False)
+    while True:
+        raw_name = input_fn("Nombre del proyecto: ")
+        try:
+            return validate_project_name(raw_name)
+        except ValidationError as exc:
+            print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_ide_selection(
+    input_fn: InputFn = input,
+    out_stream: TextIO = sys.stdout,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+) -> tuple[str, ...]:
+    """Muestra el menú de IDEs/agentes y solicita una o varias opciones."""
+    style = styler or CliStyler(enabled=False)
+    print(
+        style.bold(
+            "\n¿Con qué IDE / agente vas a desarrollar? "
+            "(puedes elegir varios separados por coma, ej. 1,2)"
+        ),
+        file=out_stream,
+    )
+    for index, key in enumerate(IDE_ORDER, start=1):
+        profile = IDE_PROFILES[key]
+        default_tag = style.dim(" (por defecto)") if index == 1 else ""
+        print(f"  {index}. {profile.display_name}{default_tag}", file=out_stream)
+
+    prompt_text = f"Selecciona una o más opciones [1-{len(IDE_ORDER)}] (Enter = 1): "
+    while True:
+        raw_choice = input_fn(prompt_text)
+        try:
+            return validate_ides(raw_choice)
+        except ValidationError as exc:
+            print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_mcp_selection(
+    input_fn: InputFn = input,
+    out_stream: TextIO = sys.stdout,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+) -> tuple[str, ...]:
+    """Muestra el catálogo opcional de servidores MCP para preconfigurar."""
+    style = styler or CliStyler(enabled=False)
+    print(
+        style.bold(
+            "\n¿Deseas preconfigurar servidores MCP? "
+            "(separados por coma, ej. 1,3, o Enter para dejar solo el ejemplo deshabilitado)"
+        ),
+        file=out_stream,
+    )
+    for index, key in enumerate(MCP_ORDER, start=1):
+        server = MCP_CATALOG[key]
+        print(f"  {index}. {server.display_name} — {server.description}", file=out_stream)
+
+    prompt_text = f"Selecciona MCPs [1-{len(MCP_ORDER)}] (Enter = ninguno): "
+    while True:
+        raw_choice = input_fn(prompt_text)
+        try:
+            return validate_mcps(raw_choice)
+        except ValidationError as exc:
+            print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_preset_selection(
+    input_fn: InputFn = input,
+    out_stream: TextIO = sys.stdout,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+) -> str:
+    """Muestra los perfiles de stack disponibles y devuelve el elegido (Enter = generic)."""
+    style = styler or CliStyler(enabled=False)
+    print(style.bold("\n¿Qué perfil de stack prefieres para constitution.md y .gitignore?"), file=out_stream)
+    for index, key in enumerate(PRESET_ORDER, start=1):
+        preset = PRESETS[key]
+        default_tag = style.dim(" (por defecto)") if index == 1 else ""
+        print(f"  {index}. {key} — {preset.runtime_stack}{default_tag}", file=out_stream)
+
+    prompt_text = f"Selecciona perfil [1-{len(PRESET_ORDER)}] (Enter = 1): "
+    while True:
+        raw_choice = input_fn(prompt_text)
+        try:
+            return parse_preset_selection(raw_choice)
+        except ValueError as exc:
+            print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_git_init(
+    input_fn: InputFn = input,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+) -> bool:
+    """Pregunta si se desea inicializar un repositorio Git (Enter = No)."""
+    style = styler or CliStyler(enabled=False)
+    while True:
+        answer = input_fn("\n¿Inicializar repositorio Git ('git init')? [s/N]: ").strip().lower()
+        if answer in _YES_TOKENS:
+            return True
+        if answer in _NO_TOKENS:
+            return False
+        print(style.error("Error: Responde 's' (sí) o 'n' (no)."), file=err_stream)

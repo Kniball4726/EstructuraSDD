@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .suggestions import format_suggestion
+
 
 @dataclass(frozen=True)
 class ProjectPreset:
@@ -19,6 +21,8 @@ class ProjectPreset:
 
 
 DEFAULT_PRESET_NAME: str = "generic"
+
+PRESET_ORDER: tuple[str, ...] = ("generic", "python", "node")
 
 PRESETS: Mapping[str, ProjectPreset] = MappingProxyType(
     {
@@ -51,8 +55,24 @@ def get_preset(name: str) -> ProjectPreset:
     """Obtiene un perfil válido por nombre (insensible a mayúsculas)."""
     key = name.strip().lower()
     if key not in PRESETS:
-        available = ", ".join(sorted(PRESETS))
+        available = ", ".join(PRESET_ORDER)
+        suggestion = format_suggestion(key, PRESET_ORDER)
         raise ValueError(
-            f"Perfil '{name}' no reconocido. Opciones válidas: {available}."
+            f"Perfil '{name}' no reconocido.{suggestion} Opciones válidas: {available}."
         )
     return PRESETS[key]
+
+
+def parse_preset_selection(raw: str) -> str:
+    """Convierte selección interactiva (`''`, `'1'`, `'python'`) en una clave de perfil válida."""
+    cleaned = raw.strip().lower()
+    if not cleaned:
+        return DEFAULT_PRESET_NAME
+    if cleaned.isdigit():
+        index = int(cleaned) - 1
+        if not (0 <= index < len(PRESET_ORDER)):
+            raise ValueError(
+                f"Opción de perfil '{cleaned}' fuera de rango. Elige entre 1 y {len(PRESET_ORDER)}."
+            )
+        return PRESET_ORDER[index]
+    return get_preset(cleaned).name

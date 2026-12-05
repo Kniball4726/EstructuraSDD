@@ -1,147 +1,153 @@
-# Generador de Scaffolding SDD
+# sdd-scaffolder (`sdd-init`)
 
+[![PyPI](https://img.shields.io/pypi/v/sdd-scaffolder.svg)](https://pypi.org/project/sdd-scaffolder/)
 [![CI](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/ci.yml/badge.svg)](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/ci.yml)
 [![Release](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/release.yml/badge.svg)](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/release.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Automatización en Python (sin dependencias externas en ejecución) para crear proyectos con estructura **Spec-Driven Development (SDD)** adaptada a 8 IDEs/agentes, con perfiles por stack, soporte Git, generación secuencial de nuevas specs y compilación a ejecutable `.exe`.
+CLI en Python (sin dependencias externas en ejecución) para crear, extender y auditar proyectos con estructura **Spec-Driven Development (SDD)** adaptada a **8 IDEs/agentes**, con perfiles por stack, servidores MCP nativos, soporte Git y binarios standalone para Windows, Linux y macOS.
 
 ---
 
-## Guía paso a paso en CMD (Windows)
+## Instalación rápida
 
-Sigue estos pasos en orden desde **CMD (Símbolo del sistema)** ubicado en la raíz de este repositorio (`C:\Users\glrd4\Desktop\EstructuraSDD`):
+### Opción 1: Desde PyPI (recomendada)
 
-### Paso 1: Crear y activar el entorno virtual (`.venv`)
+Con `pip`:
 
-```bat
-python -m venv .venv
-.venv\Scripts\activate.bat
+```bash
+pip install sdd-scaffolder
 ```
 
-> **Si usas PowerShell en lugar de CMD:**
-> ```powershell
-> python -m venv .venv
-> .\.venv\Scripts\Activate.ps1
-> ```
-> Verás el prefijo `(.venv)` al inicio de la línea cuando esté activo.
+O aislado con `pipx`:
 
-### Paso 2: Instalar dependencias y generar `requirements.txt`
-
-Si ya tienes `requirements.txt`, instala todo con:
-
-```bat
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+```bash
+pipx install sdd-scaffolder
 ```
 
-Si estás armando el entorno desde cero (o instalaste paquetes nuevos) y quieres generar o actualizar `requirements.txt`:
+Comprueba la instalación:
 
-```bat
-pip install pyinstaller setuptools
-pip freeze > requirements.txt
+```bash
+sdd-init --version
 ```
 
-### Paso 3: Crear el archivo ejecutable standalone (`dist\sdd-init.exe`)
+*(También queda disponible el alias corto `sdd`.)*
 
-Puedes compilar y verificar automáticamente el ejecutable con el script multiplataforma del repositorio:
+### Opción 2: Binario standalone sin instalar Python
 
-```bat
-python scripts\build_binary.py
-```
+Descarga el ejecutable correspondiente a tu sistema operativo desde [GitHub Releases](https://github.com/Kniball4726/EstructuraSDD/releases/latest):
 
-O ejecutar PyInstaller directamente incluyendo la carpeta de plantillas externas (`template_files`):
-
-```bat
-pyinstaller --onefile --name sdd-init --add-data "sdd_scaffolder\template_files;sdd_scaffolder\template_files" create_sdd.py
-```
-
-Al terminar, el ejecutable quedará en:
-
-```text
-dist\sdd-init.exe
-```
-
-> **Importante:** el parámetro `--add-data "sdd_scaffolder\template_files;sdd_scaffolder\template_files"` es obligatorio para que el `.exe` empaquete las plantillas `.tmpl` de todos los IDEs y perfiles.
-
-*(Alternativa sin compilar `.exe`: instalar el comando editable dentro del entorno con `pip install -e .` para tener `sdd-init` y `sdd`.)*
+- **Windows (x64):** `sdd-init-windows-x64.exe`
+- **Linux (x64):** `sdd-init-linux-x64`
+- **macOS (arm64):** `sdd-init-macos-arm64`
 
 ---
 
-## Cómo utilizar el CLI correctamente (paso a paso)
+## Uso del CLI
 
-### 1. Crear un proyecto en modo interactivo (recomendado)
+### 1. Crear un proyecto en modo interactivo
 
-1. Abre **CMD** o **PowerShell** en la carpeta donde quieras crear tu nuevo proyecto.
-2. Ejecuta el ejecutable (o `python create_sdd.py`):
-   ```bat
-   C:\Users\glrd4\Desktop\EstructuraSDD\dist\sdd-init.exe
-   ```
-   *(Si agregaste `dist\` a tu `PATH` de Windows, basta con escribir `sdd-init`.)*
-3. **Ingresa el nombre del proyecto** cuando te lo pida (por ejemplo `mi-proyecto-sdd`) y presiona **Enter**.
-4. **Elige el IDE o agente** con el que vas a trabajar escribiendo su número (o varios separados por coma, ej. `1,2,7`, o `all` para todos, o **Enter** para OpenCode por defecto).
-5. **Elige servidores MCP opcionales** (si seleccionaste un IDE con configuración MCP de proyecto como OpenCode, Claude Code, Cursor, VS Code o Grok): escribe números separados por coma (ej. `1,3`) o presiona **Enter** para dejar solo el ejemplo deshabilitado.
-6. Revisa el árbol generado en consola y entra a tu carpeta con `cd mi-proyecto-sdd`.
+Abre tu terminal en la carpeta destino y ejecuta:
 
-### 2. Crear un proyecto directamente con parámetros (sin preguntas)
+```bash
+sdd-init
+```
 
-```bat
-:: Elegir IDE + servidores MCP + perfil de stack + inicializar Git
+El asistente te guiará paso a paso:
+1. **Nombre del proyecto** (ej. `mi-proyecto-sdd`).
+2. **IDE(s) o agente(s)** (puedes elegir varios separados por coma, ej. `1,2,7`, o `all`, o **Enter** para OpenCode por defecto).
+3. **Servidores MCP opcionales** (cuando alguno de los IDEs elegidos gestiona MCP a nivel de proyecto).
+4. **Perfil de stack** (`generic`, `python` o `node`; Enter = `generic`).
+5. **Inicializar Git** (`[s/N]`; Enter = No).
+
+Al finalizar, muestra el árbol generado y un resumen de **Próximos pasos** adaptado al IDE elegido.
+
+### 2. Crear un proyecto directamente con flags
+
+```bash
+# Elegir IDEs + servidores MCP + perfil de stack + inicializar Git
 sdd-init mi-api --ide opencode,antigravity --mcp filesystem,context7,github --preset python --git
 
-:: Combinar varios IDEs en el mismo repositorio
+# Combinar varios IDEs en el mismo repositorio
 sdd-init mi-web --ide opencode,antigravity,codex --preset node --git
 
-:: Crear en una ruta de destino específica y con carpeta de código personalizada
-sdd-init mi-app --ide grok --mcp filesystem,postgres --output C:\Proyectos --src-dir app
+# Crear en otra ruta y con carpeta de código personalizada
+sdd-init mi-app --ide grok --mcp filesystem,postgres --output ./proyectos --src-dir app
 
-:: Sobrescribir plantillas usando una carpeta propia de archivos .tmpl
-sdd-init mi-app --templates-dir C:\mis-plantillas-sdd
+# Usar una carpeta propia de plantillas .tmpl para sobrescribir las base
+sdd-init mi-app --templates-dir ./mis-plantillas-sdd
 
-:: Sobrescribir si la carpeta del proyecto ya existe
+# Sobrescribir si la carpeta del proyecto ya existe
 sdd-init mi-app --force
+
+# Vista previa segura sin escribir en disco (también disponible en add-ide y add-mcp)
+sdd-init mi-app --ide all --dry-run
+
+# Listar todos los IDEs, perfiles y servidores MCP disponibles
+sdd-init list
 ```
 
-### 3. Agregar nuevas iteraciones en `specs/` (`002/`, `003/`, ...)
+### 3. Agregar nuevas iteraciones en `specs/` (`add-spec`)
 
-Cuando termines la especificación `001/` y quieras abrir la siguiente iteración:
+Cuando termines `specs/001/` y quieras abrir la siguiente iteración (`002/`, `003/`, ...):
 
-1. Ubícate dentro de la carpeta del proyecto (o pasa la ruta como argumento).
-2. Ejecuta `add-spec`:
-   ```bat
-   :: Desde dentro del proyecto
-   sdd-init add-spec --title "Autenticación de usuarios"
+```bash
+# Desde dentro del proyecto
+sdd-init add-spec --title "Autenticación de usuarios"
 
-   :: O indicando la ruta desde fuera
-   sdd-init add-spec C:\Proyectos\mi-api --title "Módulo de pagos" --preset python
-   ```
-3. El CLI detectará el último número en `specs/` y creará automáticamente `specs/002/` (o `003/`, etc.) con `spec.md`, `plan.md` y `tasks.md`.
-
-### 4. Auditar un proyecto existente (`status` / `doctor`)
-
-```bat
-:: Ver estado general, IDEs detectados y avance de tareas en cada spec
-sdd-init status C:\Proyectos\mi-api
-
-:: Modo auditoría estricta (retorna código 1 si falta algún archivo clave SDD)
-sdd-init doctor C:\Proyectos\mi-api
+# O indicando la ruta desde fuera
+sdd-init add-spec ./mi-api --title "Módulo de pagos" --preset python
 ```
 
-### 5. Consultar la ayuda de cualquier comando
+### 4. Agregar nuevos IDEs a un proyecto existente (`add-ide`)
 
-```bat
+Suma soporte para otro IDE/agente sin perder archivos ya creados (usa `--force` si deseas sobrescribir archivos existentes de ese IDE):
+
+```bash
+# Modo directo
+sdd-init add-ide ./mi-api --ide cursor,claude-code --mcp filesystem,context7
+
+# Modo interactivo dentro del proyecto
+sdd-init add-ide
+```
+
+### 5. Agregar servidores MCP a un proyecto existente (`add-mcp`)
+
+Fusiona nuevos servidores MCP en los archivos nativos de los IDEs detectados (`opencode.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`) preservando tus servidores personalizados:
+
+```bash
+# Detecta automáticamente los IDEs compatibles del proyecto
+sdd-init add-mcp ./mi-api --mcp github,postgres
+
+# O limita a IDEs concretos
+sdd-init add-mcp ./mi-api --mcp sqlite --ide opencode,cursor
+```
+
+### 6. Auditar un proyecto existente (`status` / `doctor`)
+
+```bash
+# Resumen informativo: IDEs detectados, archivos faltantes y avance de tareas
+sdd-init status ./mi-api
+
+# Auditoría estricta (retorna código 1 si falta algún archivo clave SDD)
+sdd-init doctor ./mi-api
+
+# Salida estructurada en JSON (ideal para pipelines CI o agentes)
+sdd-init doctor ./mi-api --json
+```
+
+*(Todos los comandos respetan `NO_COLOR`, aceptan `--no-color` para desactivar colores ANSI y `--no-banner` para ocultar el banner de bienvenida en los menús interactivos y en `list`.)*
+
+### 7. Ayuda y versión
+
+```bash
+sdd-init --version
 sdd-init --help
 sdd-init add-spec --help
+sdd-init add-ide --help
+sdd-init add-mcp --help
 sdd-init doctor --help
-```
-
-### 6. (Opcional) Agregar `dist\` al `PATH` para usar `sdd-init` desde cualquier carpeta
-
-En CMD (como usuario actual, luego abre una ventana nueva de CMD):
-
-```bat
-setx PATH "%PATH%;C:\Users\glrd4\Desktop\EstructuraSDD\dist"
 ```
 
 ---
@@ -159,9 +165,8 @@ setx PATH "%PATH%;C:\Users\glrd4\Desktop\EstructuraSDD\dist"
 | 7 | `codex` | **ChatGPT / Codex** | `.codex/config.toml`, `.agents/skills/sdd-workflow/SKILL.md`, `AGENTS.md` |
 | 8 | `grok` | **Grok** | `GROK.md`, `.grok/config.toml`, `.grok/rules/sdd.md`, `.grok/skills/sdd-workflow/SKILL.md` |
 
-Perfiles de stack (`--preset`): `generic` *(por defecto)*, `python`, `node`.
-
-Servidores MCP disponibles (`--mcp`): `filesystem`, `github`, `context7`, `memory`, `sqlite`, `postgres` (o `all` / `none`). Se renderizan automáticamente en el formato nativo de cada IDE (`opencode.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`).
+- **Perfiles de stack (`--preset`):** `generic` *(por defecto)*, `python`, `node`.
+- **Servidores MCP (`--mcp`):** `filesystem`, `github`, `context7`, `memory`, `sqlite`, `postgres` (o `all` / `none`).
 
 ---
 
@@ -187,27 +192,75 @@ Servidores MCP disponibles (`--mcp`): `filesystem`, `github`, `context7`, `memor
 
 ---
 
-## CI/CD y Releases multiplataforma (GitHub Actions)
+## CI/CD y Releases multiplataforma
 
-El repositorio incluye dos workflows automáticos:
+- **CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** corre `ruff check`, la suite de pruebas y smoke tests completos en **Windows, Ubuntu y macOS** con Python **3.11, 3.12 y 3.13**.
+- **CD / Release ([`.github/workflows/release.yml`](.github/workflows/release.yml)):** al publicar un tag `vX.Y.Z`:
+  1. Ejecuta las pruebas y valida que el tag coincide con `sdd_scaffolder.__version__`.
+  2. Compila y verifica los binarios standalone para **Windows**, **Linux** y **macOS**.
+  3. Publica el **GitHub Release** con los binarios y `SHA256SUMS.txt`.
+  4. Publica el paquete en **PyPI** mediante *Trusted Publishing (OIDC)* (cuando la variable `ENABLE_PYPI=true` está activa).
 
-- **CI (`.github/workflows/ci.yml`):** se ejecuta en cada `push` y `pull_request`, corriendo todas las pruebas y la verificación de instalación en **Windows, Ubuntu y macOS** con Python **3.11, 3.12 y 3.13**.
-- **CD / Release (`.github/workflows/release.yml`):** al publicar un tag `v*`, ejecuta las pruebas, compila y prueba los binarios standalone para **Windows (`sdd-init-windows-x64.exe`)**, **Linux (`sdd-init-linux-x64`)** y **macOS (`sdd-init-macos-arm64`)**, genera `SHA256SUMS.txt` y crea automáticamente el **GitHub Release**.
-- **Publicación opcional en PyPI (Trusted Publishing OIDC):** incluida en `release.yml` mediante el job `publish-pypi`. Para activarla:
-  1. En [PyPI](https://pypi.org/manage/account/publishing/), agrega un *Trusted Publisher* apuntando a `Kniball4726/EstructuraSDD`, workflow `release.yml` y entorno `pypi`.
-  2. En tu repo de GitHub (*Settings → Secrets and variables → Actions → Variables*), crea la variable `ENABLE_PYPI` con valor `true`.
+Para publicar una nueva versión: actualiza `__version__` en `sdd_scaffolder/_version.py`, haz commit/push y crea el tag:
 
-Para publicar una nueva versión desde CMD/PowerShell:
-
-```bat
-git tag v1.1.0
-git push origin v1.1.0
+```bash
+git tag v1.2.0
+git push origin master v1.2.0
 ```
 
 ---
 
-## Ejecutar pruebas automatizadas
+## Desarrollo y compilación local
 
-```bat
-.venv\Scripts\python.exe -m unittest discover -s tests -v
+### Arquitectura modular del paquete
+
+`sdd_scaffolder/` sigue una arquitectura por capas acíclica y módulos pequeños de responsabilidad única (SRP):
+
+- **Dominio y catálogos:** `config.py`, `presets.py`, `ide_profiles.py`, `mcp_catalog.py`, `validators.py`, `suggestions.py`
+- **Plantillas y renderizado:** `template_loader.py`, `templates.py`, `spec_templates.py`, `mcp_renderers.py`, `mcp_merger.py`
+- **Constructores por IDE:** `builders/` (`context.py`, `prompts.py`, `agent_clis.py`, `editor_suites.py`), `ide_builders.py`, `blueprint.py`
+- **Servicios de proyecto:** `project_discovery.py`, `generator.py`, `specs.py`, `doctor.py`, `doctor_models.py`, `doctor_report.py`, `ide_extension.py`, `mcp_extension.py`, `git_ops.py`
+- **Capa CLI y presentación:** `cli.py`, `cli_parsers.py`, `cli_extension_parsers.py`, `cli_init_command.py`, `cli_extension_commands.py`, `cli_inspect_commands.py`, `cli_prompts.py`, `cli_banner.py`, `cli_presentation.py`, `cli_style.py`, `tree_formatter.py`
+
+### Entorno local
+
+```bash
+git clone https://github.com/Kniball4726/EstructuraSDD.git
+cd EstructuraSDD
+python -m venv .venv
 ```
+
+Activa el entorno virtual (`.venv\Scripts\activate` en Windows o `source .venv/bin/activate` en Linux/macOS) e instala en modo editable:
+
+```bash
+pip install -e .
+```
+
+### Ejecutar pruebas y linter
+
+```bash
+python -m unittest discover -s tests -v
+ruff check sdd_scaffolder tests scripts create_sdd.py
+```
+
+### Compilar el binario standalone localmente
+
+```bash
+pip install pyinstaller setuptools
+python scripts/build_binary.py
+```
+
+El ejecutable verificado quedará en `dist/sdd-init` (o `dist\sdd-init.exe` en Windows).
+
+---
+
+## Documentación y comunidad
+
+- **Instalación avanzada y verificación SHA-256:** [docs/INSTALL.md](docs/INSTALL.md)
+- **Historial de cambios:** [CHANGELOG.md](CHANGELOG.md)
+- **Hoja de ruta:** [docs/ROADMAP.md](docs/ROADMAP.md)
+- **Cómo contribuir:** [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md)
+- **Soporte y preguntas frecuentes:** [.github/SUPPORT.md](.github/SUPPORT.md)
+- **Política de seguridad:** [.github/SECURITY.md](.github/SECURITY.md)
+- **Código de conducta:** [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md)
+

@@ -15,6 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run ruff check
+        run: |
+          python -m pip install --upgrade pip ruff
+          ruff check sdd_scaffolder tests scripts create_sdd.py
+
   test:
     name: Tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
@@ -54,14 +71,28 @@ jobs:
 
           with tempfile.TemporaryDirectory() as tmp:
               tmp_path = Path(tmp)
+              subprocess.run([cli, "--version"], check=True)
               subprocess.run(
-                  [cli, "ci-demo", "--output", str(tmp_path), "--ide", "all", "--preset", "python", "--git"],
+                  [cli, "ci-demo", "--output", str(tmp_path), "--ide", "opencode,antigravity", "--preset", "python", "--git"],
                   check=True,
               )
               subprocess.run(
                   [cli, "add-spec", str(tmp_path / "ci-demo"), "--title", "Smoke CI"],
                   check=True,
               )
+              subprocess.run(
+                  [cli, "add-ide", str(tmp_path / "ci-demo"), "--ide", "cursor"],
+                  check=True,
+              )
+              subprocess.run(
+                  [cli, "add-mcp", str(tmp_path / "ci-demo"), "--mcp", "filesystem,context7"],
+                  check=True,
+              )
+              subprocess.run(
+                  [cli, "doctor", str(tmp_path / "ci-demo")],
+                  check=True,
+              )
               assert (tmp_path / "ci-demo" / "opencode.json").is_file()
               assert (tmp_path / "ci-demo" / "GEMINI.md").is_file()
+              assert (tmp_path / "ci-demo" / ".cursor" / "mcp.json").is_file()
               assert (tmp_path / "ci-demo" / "specs" / "002" / "spec.md").is_file()
