@@ -1,5 +1,10 @@
 # Generador de Scaffolding SDD
 
+[![CI](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/ci.yml/badge.svg)](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/ci.yml)
+[![Release](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/release.yml/badge.svg)](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/release.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Automatización en Python (sin dependencias externas en ejecución) para crear proyectos con estructura **Spec-Driven Development (SDD)** adaptada a 8 IDEs/agentes, con perfiles por stack, soporte Git, generación secuencial de nuevas specs y compilación a ejecutable `.exe`.
 
 ---
