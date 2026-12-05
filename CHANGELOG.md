@@ -4,6 +4,11 @@ Todos los cambios relevantes de **sdd-scaffolder (`sdd-init`)** se documentan en
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.1] - 2026-12-05
+
+### Agregado
+- Enlace de apoyo en Cafecito (`https://cafecito.app/kniball4726`) en `.github/FUNDING.yml`, metadatos `Funding` de `pyproject.toml` (PyPI) y sección **Apoya el proyecto** en `README.md`.
+
 ## [1.2.0] - 2026-12-05
 
 ### Agregado
@@ -50,6 +55,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Agregado
 - Versión inicial de `sdd-scaffolder` con soporte para 8 IDEs/agentes (`opencode`, `antigravity`, `spec-kit`, `claude-code`, `cursor`, `vscode-copilot`, `codex`, `grok`), perfiles `generic`/`python`/`node`, subcomando `add-spec`, soporte `--git`, plantillas externas `.tmpl`, CI multiplataforma y compilación standalone con PyInstaller.
 
+[1.2.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.0.3...v1.1.0
