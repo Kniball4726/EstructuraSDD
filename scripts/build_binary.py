@@ -63,6 +63,8 @@ def verify_binary(binary_path: Path) -> None:
                 str(tmp_dir),
                 "--ide",
                 "opencode,antigravity,grok",
+                "--mcp",
+                "filesystem,context7",
                 "--preset",
                 "python",
             ],
@@ -94,6 +96,11 @@ def verify_binary(binary_path: Path) -> None:
 
         if not (project_dir / "specs" / "002" / "spec.md").is_file():
             raise RuntimeError("Smoke test fallido: add-spec no creó specs/002/spec.md")
+
+        subprocess.run(
+            [str(binary_path), "doctor", str(project_dir)],
+            check=True,
+        )
 
 
 def main(argv: list[str] | None = None) -> int:

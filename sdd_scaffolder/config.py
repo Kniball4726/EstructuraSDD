@@ -9,6 +9,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .ide_profiles import DEFAULT_IDES
+from .mcp_catalog import DEFAULT_MCPS
 from .presets import DEFAULT_PRESET_NAME
 
 DEFAULT_AGENT_DIRS: tuple[str, ...] = (".opencode", ".agents")
@@ -31,6 +32,7 @@ class ScaffoldConfig:
     src_dir: str = DEFAULT_SRC_DIR
     agent_dirs: tuple[str, ...] = DEFAULT_AGENT_DIRS
     ides: tuple[str, ...] = DEFAULT_IDES
+    mcps: tuple[str, ...] = DEFAULT_MCPS
     initial_spec_id: str = INITIAL_SPEC_ID
     preset: str = DEFAULT_PRESET_NAME
     init_git: bool = False

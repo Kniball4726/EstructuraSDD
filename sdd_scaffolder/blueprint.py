@@ -82,7 +82,7 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
             None,
         )
         if opencode_dir is not None:
-            files.append((Path("opencode.json"), render_opencode_json()))
+            files.append((Path("opencode.json"), render_opencode_json(normalized.mcps)))
             commands_dir = opencode_dir / "commands"
             for filename, content in render_opencode_commands(
                 normalized.src_dir, templates_dir=templates_dir
@@ -95,6 +95,7 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
             src_dir=normalized.src_dir,
             preset_name=normalized.preset,
             created_on=normalized.created_on,
+            mcps=normalized.mcps,
             templates_dir=templates_dir,
         )
         directories_list.extend(ide_artifacts.directories)

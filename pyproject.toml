@@ -4,11 +4,30 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdd-scaffolder"
-version = "1.0.0"
-description = "Automatización en Python para generar scaffolding de Spec-Driven Development (SDD)."
+version = "1.1.0"
+description = "Automatización en Python para generar, extender y auditar proyectos de Spec-Driven Development (SDD) multi-IDE."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
+authors = [{ name = "Kniball4726" }]
+keywords = ["sdd", "spec-driven-development", "scaffolding", "cli", "opencode", "antigravity", "mcp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Code Generators",
+]
+
+[project.urls]
+Homepage = "https://github.com/Kniball4726/EstructuraSDD"
+Repository = "https://github.com/Kniball4726/EstructuraSDD"
+Issues = "https://github.com/Kniball4726/EstructuraSDD/issues"
 
 [project.scripts]
 sdd-init = "sdd_scaffolder.cli:main"

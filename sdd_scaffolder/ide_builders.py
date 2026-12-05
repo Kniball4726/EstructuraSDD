@@ -9,6 +9,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .ide_profiles import IDE_PROFILES, primary_constitution_path
+from .mcp_catalog import render_grok_mcp_toml_section
 from .templates import (
     render_constitution_md,
     render_ide_template,
@@ -38,6 +39,7 @@ class _BuilderContext:
     preset_name: str
     constitution_path: str
     created_on: date
+    mcps: tuple[str, ...]
     templates_dir: Path | None
 
 
@@ -141,7 +143,7 @@ def _opencode_builder(
         Path(".agents") / "skills",
     ]
     files: list[tuple[Path, str]] = [
-        (Path("opencode.json"), render_opencode_json()),
+        (Path("opencode.json"), render_opencode_json(ctx.mcps)),
         *(
             (Path(".opencode") / "commands" / filename, content)
             for filename, content in render_opencode_commands(
@@ -253,7 +255,7 @@ def _claude_code_builder(
             Path("CLAUDE.md"),
             render_ide_template("claude.md.tmpl", variables, ctx.templates_dir),
         ),
-        (Path(".mcp.json"), render_mcp_servers_json()),
+        (Path(".mcp.json"), render_mcp_servers_json(ctx.mcps)),
         (
             Path(".claude") / "skills" / "sdd-workflow" / "SKILL.md",
             render_ide_template("sdd_skill.md.tmpl", variables, ctx.templates_dir),
@@ -279,7 +281,7 @@ def _cursor_builder(
             Path(".cursor") / "rules" / "sdd.mdc",
             render_ide_template("cursor_rule.mdc.tmpl", variables, ctx.templates_dir),
         ),
-        (Path(".cursor") / "mcp.json", render_mcp_servers_json()),
+        (Path(".cursor") / "mcp.json", render_mcp_servers_json(ctx.mcps)),
     ]
     return dirs, files
 
@@ -296,7 +298,7 @@ def _vscode_copilot_builder(
                 "copilot_instructions.md.tmpl", variables, ctx.templates_dir
             ),
         ),
-        (Path(".vscode") / "mcp.json", render_vscode_mcp_json()),
+        (Path(".vscode") / "mcp.json", render_vscode_mcp_json(ctx.mcps)),
         *_render_prompt_files(
             _SDD_PHASE_PROMPTS,
             "github_prompt.md.tmpl",
@@ -335,6 +337,10 @@ def _grok_builder(
     ctx: _BuilderContext,
 ) -> tuple[list[Path], list[tuple[Path, str]]]:
     variables = _base_vars(ctx)
+    grok_config_vars = {
+        **variables,
+        "mcp_section": render_grok_mcp_toml_section(ctx.mcps).rstrip("\n"),
+    }
     dirs = [
         Path(".grok"),
         Path(".grok") / "rules",
@@ -348,7 +354,7 @@ def _grok_builder(
         ),
         (
             Path(".grok") / "config.toml",
-            render_ide_template("grok_config.toml.tmpl", variables, ctx.templates_dir),
+            render_ide_template("grok_config.toml.tmpl", grok_config_vars, ctx.templates_dir),
         ),
         (
             Path(".grok") / "rules" / "sdd.md",
@@ -384,6 +390,7 @@ def build_ide_artifacts(
     src_dir: str,
     preset_name: str,
     created_on: date,
+    mcps: tuple[str, ...] = (),
     templates_dir: Path | None = None,
 ) -> IdeArtifacts:
     """Construye y deduplica carpetas y archivos para los IDEs seleccionados."""
@@ -393,6 +400,7 @@ def build_ide_artifacts(
         preset_name=preset_name,
         constitution_path=primary_constitution_path(ides),
         created_on=created_on,
+        mcps=mcps,
         templates_dir=templates_dir,
     )
 

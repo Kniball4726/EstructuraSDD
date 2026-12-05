@@ -81,19 +81,20 @@ dist\sdd-init.exe
    *(Si agregaste `dist\` a tu `PATH` de Windows, basta con escribir `sdd-init`.)*
 3. **Ingresa el nombre del proyecto** cuando te lo pida (por ejemplo `mi-proyecto-sdd`) y presiona **Enter**.
 4. **Elige el IDE o agente** con el que vas a trabajar escribiendo su número (o varios separados por coma, ej. `1,2,7`, o `all` para todos, o **Enter** para OpenCode por defecto).
-5. Revisa el árbol generado en consola y entra a tu carpeta con `cd mi-proyecto-sdd`.
+5. **Elige servidores MCP opcionales** (si seleccionaste un IDE con configuración MCP de proyecto como OpenCode, Claude Code, Cursor, VS Code o Grok): escribe números separados por coma (ej. `1,3`) o presiona **Enter** para dejar solo el ejemplo deshabilitado.
+6. Revisa el árbol generado en consola y entra a tu carpeta con `cd mi-proyecto-sdd`.
 
 ### 2. Crear un proyecto directamente con parámetros (sin preguntas)
 
 ```bat
-:: Elegir un IDE específico + perfil de stack + inicializar Git
-sdd-init mi-api --ide antigravity --preset python --git
+:: Elegir IDE + servidores MCP + perfil de stack + inicializar Git
+sdd-init mi-api --ide opencode,antigravity --mcp filesystem,context7,github --preset python --git
 
 :: Combinar varios IDEs en el mismo repositorio
 sdd-init mi-web --ide opencode,antigravity,codex --preset node --git
 
 :: Crear en una ruta de destino específica y con carpeta de código personalizada
-sdd-init mi-app --ide grok --output C:\Proyectos --src-dir app
+sdd-init mi-app --ide grok --mcp filesystem,postgres --output C:\Proyectos --src-dir app
 
 :: Sobrescribir plantillas usando una carpeta propia de archivos .tmpl
 sdd-init mi-app --templates-dir C:\mis-plantillas-sdd
@@ -117,14 +118,25 @@ Cuando termines la especificación `001/` y quieras abrir la siguiente iteració
    ```
 3. El CLI detectará el último número en `specs/` y creará automáticamente `specs/002/` (o `003/`, etc.) con `spec.md`, `plan.md` y `tasks.md`.
 
-### 4. Consultar la ayuda de cualquier comando
+### 4. Auditar un proyecto existente (`status` / `doctor`)
+
+```bat
+:: Ver estado general, IDEs detectados y avance de tareas en cada spec
+sdd-init status C:\Proyectos\mi-api
+
+:: Modo auditoría estricta (retorna código 1 si falta algún archivo clave SDD)
+sdd-init doctor C:\Proyectos\mi-api
+```
+
+### 5. Consultar la ayuda de cualquier comando
 
 ```bat
 sdd-init --help
 sdd-init add-spec --help
+sdd-init doctor --help
 ```
 
-### 5. (Opcional) Agregar `dist\` al `PATH` para usar `sdd-init` desde cualquier carpeta
+### 6. (Opcional) Agregar `dist\` al `PATH` para usar `sdd-init` desde cualquier carpeta
 
 En CMD (como usuario actual, luego abre una ventana nueva de CMD):
 
@@ -148,6 +160,8 @@ setx PATH "%PATH%;C:\Users\glrd4\Desktop\EstructuraSDD\dist"
 | 8 | `grok` | **Grok** | `GROK.md`, `.grok/config.toml`, `.grok/rules/sdd.md`, `.grok/skills/sdd-workflow/SKILL.md` |
 
 Perfiles de stack (`--preset`): `generic` *(por defecto)*, `python`, `node`.
+
+Servidores MCP disponibles (`--mcp`): `filesystem`, `github`, `context7`, `memory`, `sqlite`, `postgres` (o `all` / `none`). Se renderizan automáticamente en el formato nativo de cada IDE (`opencode.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`).
 
 ---
 
@@ -179,12 +193,15 @@ El repositorio incluye dos workflows automáticos:
 
 - **CI (`.github/workflows/ci.yml`):** se ejecuta en cada `push` y `pull_request`, corriendo todas las pruebas y la verificación de instalación en **Windows, Ubuntu y macOS** con Python **3.11, 3.12 y 3.13**.
 - **CD / Release (`.github/workflows/release.yml`):** al publicar un tag `v*`, ejecuta las pruebas, compila y prueba los binarios standalone para **Windows (`sdd-init-windows-x64.exe`)**, **Linux (`sdd-init-linux-x64`)** y **macOS (`sdd-init-macos-arm64`)**, genera `SHA256SUMS.txt` y crea automáticamente el **GitHub Release**.
+- **Publicación opcional en PyPI (Trusted Publishing OIDC):** incluida en `release.yml` mediante el job `publish-pypi`. Para activarla:
+  1. En [PyPI](https://pypi.org/manage/account/publishing/), agrega un *Trusted Publisher* apuntando a `Kniball4726/EstructuraSDD`, workflow `release.yml` y entorno `pypi`.
+  2. En tu repo de GitHub (*Settings → Secrets and variables → Actions → Variables*), crea la variable `ENABLE_PYPI` con valor `true`.
 
 Para publicar una nueva versión desde CMD/PowerShell:
 
 ```bat
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 ---

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from collections.abc import Mapping
 from datetime import date
@@ -10,6 +9,11 @@ from importlib import resources
 from pathlib import Path
 from string import Template
 
+from .mcp_catalog import (
+    render_mcp_servers_config_json,
+    render_opencode_mcp_json,
+    render_vscode_mcp_config_json,
+)
 from .presets import DEFAULT_PRESET_NAME, get_preset
 
 OPENCODE_COMMAND_NAMES: tuple[str, ...] = (
@@ -246,50 +250,16 @@ def render_opencode_commands(
     return tuple(rendered)
 
 
-def render_opencode_json() -> str:
-    """Genera el archivo base opencode.json con un servidor MCP de referencia."""
-    payload = {
-        "$schema": "https://opencode.ai/config.json",
-        "mcp": {
-            "filesystem-ejemplo": {
-                "type": "local",
-                "command": [
-                    "npx",
-                    "-y",
-                    "@modelcontextprotocol/server-filesystem",
-                    ".",
-                ],
-                "environment": {},
-                "enabled": False,
-            }
-        },
-    }
-    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+def render_opencode_json(mcps: tuple[str, ...] = ()) -> str:
+    """Genera el archivo base opencode.json con los servidores MCP configurados."""
+    return render_opencode_mcp_json(mcps)
 
 
-def render_mcp_servers_json() -> str:
+def render_mcp_servers_json(mcps: tuple[str, ...] = ()) -> str:
     """Genera configuración MCP estándar (`mcpServers`) para Claude Code y Cursor."""
-    payload = {
-        "mcpServers": {
-            "filesystem-ejemplo": {
-                "command": "npx",
-                "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
-                "disabled": True,
-            }
-        }
-    }
-    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    return render_mcp_servers_config_json(mcps)
 
 
-def render_vscode_mcp_json() -> str:
+def render_vscode_mcp_json(mcps: tuple[str, ...] = ()) -> str:
     """Genera configuración MCP nativa de VS Code (`.vscode/mcp.json`)."""
-    payload = {
-        "servers": {
-            "filesystem-ejemplo": {
-                "type": "stdio",
-                "command": "npx",
-                "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
-            }
-        }
-    }
-    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    return render_vscode_mcp_config_json(mcps)

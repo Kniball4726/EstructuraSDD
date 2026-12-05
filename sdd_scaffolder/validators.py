@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .ide_profiles import parse_ide_selection, reserved_dirs_for_ides
+from .mcp_catalog import parse_mcp_selection
 from .presets import get_preset
 
 if TYPE_CHECKING:
@@ -94,6 +95,15 @@ def validate_ides(ides: tuple[str, ...] | str) -> tuple[str, ...]:
         raise ValidationError(str(exc)) from exc
 
 
+def validate_mcps(mcps: tuple[str, ...] | str) -> tuple[str, ...]:
+    """Valida y normaliza los servidores MCP seleccionados."""
+    raw = ",".join(mcps) if isinstance(mcps, tuple) else mcps
+    try:
+        return parse_mcp_selection(raw)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+
+
 def validate_templates_dir(templates_dir: Path | None) -> Path | None:
     """Valida que el directorio personalizado de plantillas exista si se especificó."""
     if templates_dir is None:
@@ -116,6 +126,7 @@ def normalize_config(config: ScaffoldConfig) -> ScaffoldConfig:
     )
     preset = validate_preset_name(config.preset)
     ides = validate_ides(config.ides)
+    mcps = validate_mcps(config.mcps)
     templates_dir = validate_templates_dir(config.templates_dir)
 
     seen_agents: set[str] = set()
@@ -143,6 +154,7 @@ def normalize_config(config: ScaffoldConfig) -> ScaffoldConfig:
         src_dir=src_dir,
         agent_dirs=tuple(normalized_agents),
         ides=ides,
+        mcps=mcps,
         initial_spec_id=spec_id,
         preset=preset,
         init_git=config.init_git,

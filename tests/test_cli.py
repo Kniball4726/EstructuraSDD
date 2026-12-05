@@ -143,6 +143,61 @@ class TestCli(unittest.TestCase):
             self.assertTrue((Path(tmp) / "mi-repo" / ".git").is_dir())
             self.assertIn("Git inicializado", out.getvalue())
 
+    def test_interactive_mcp_prompt_when_ide_supports_mcp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            answers = iter(["mi-mcp-app", "1", "99", "1,3"])
+            out = io.StringIO()
+            err = io.StringIO()
+
+            exit_code = main(
+                argv=["--output", tmp],
+                input_fn=lambda _prompt: next(answers),
+                out_stream=out,
+                err_stream=err,
+            )
+
+            self.assertEqual(exit_code, 0)
+            self.assertIn("Error:", err.getvalue())
+            self.assertIn("Filesystem, Context7", out.getvalue())
+            opencode_text = (Path(tmp) / "mi-mcp-app" / "opencode.json").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn('"context7"', opencode_text)
+
+    def test_cli_mcp_flag_and_doctor_subcommand(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_init = io.StringIO()
+            err_init = io.StringIO()
+            self.assertEqual(
+                main(
+                    argv=[
+                        "app-cli-mcp",
+                        "--output",
+                        tmp,
+                        "--ide",
+                        "claude-code",
+                        "--mcp",
+                        "filesystem,github",
+                    ],
+                    out_stream=out_init,
+                    err_stream=err_init,
+                ),
+                0,
+            )
+            self.assertIn("Filesystem, GitHub", out_init.getvalue())
+
+            out_doc = io.StringIO()
+            err_doc = io.StringIO()
+            self.assertEqual(
+                main(
+                    argv=["doctor", str(Path(tmp) / "app-cli-mcp")],
+                    out_stream=out_doc,
+                    err_stream=err_doc,
+                ),
+                0,
+            )
+            self.assertIn("OK (saludable)", out_doc.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
