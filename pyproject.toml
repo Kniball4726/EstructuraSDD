@@ -33,6 +33,7 @@ Repository = "https://github.com/Kniball4726/EstructuraSDD"
 Issues = "https://github.com/Kniball4726/EstructuraSDD/issues"
 Changelog = "https://github.com/Kniball4726/EstructuraSDD/blob/master/CHANGELOG.md"
 Documentation = "https://github.com/Kniball4726/EstructuraSDD/blob/master/docs/INSTALL.md"
+Funding = "https://cafecito.app/kniball4726"
 
 [project.scripts]
 sdd-init = "sdd_scaffolder.cli:main"

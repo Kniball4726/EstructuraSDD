@@ -5,6 +5,7 @@
 [![Release](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/release.yml/badge.svg)](https://github.com/Kniball4726/EstructuraSDD/actions/workflows/release.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Cafecito](https://img.shields.io/badge/Cafecito-Invitame%20un%20caf%C3%A9-FF813F.svg)](https://cafecito.app/kniball4726)
 
 CLI en Python (sin dependencias externas en ejecución) para crear, extender y auditar proyectos con estructura **Spec-Driven Development (SDD)** adaptada a **8 IDEs/agentes**, con perfiles por stack, servidores MCP nativos, soporte Git y binarios standalone para Windows, Linux y macOS.
 
@@ -263,4 +264,12 @@ El ejecutable verificado quedará en `dist/sdd-init` (o `dist\sdd-init.exe` en W
 - **Soporte y preguntas frecuentes:** [.github/SUPPORT.md](.github/SUPPORT.md)
 - **Política de seguridad:** [.github/SECURITY.md](.github/SECURITY.md)
 - **Código de conducta:** [.github/CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md)
+
+---
+
+## Apoya el proyecto
+
+Si `sdd-init` te ahorra tiempo en tu flujo de desarrollo, puedes apoyar su mantenimiento dejando una estrella en GitHub, contribuyendo con mejoras o invitándome un café:
+
+[![Invitame un café en cafecito.app](https://cdn.cafecito.app/imgs/buttons/button_5.svg)](https://cafecito.app/kniball4726)
 
