@@ -13,6 +13,7 @@ from .cli_presentation import format_dry_run_preview, format_next_steps
 from .cli_prompts import (
     InputFn,
     prompt_app_type_selection,
+    prompt_exit_pause,
     prompt_ide_selection,
     prompt_mcp_selection,
     prompt_preset_selection,
@@ -42,7 +43,7 @@ def _resolve_init_config(
     err_stream: TextIO,
     *,
     force_no_color: bool = False,
-) -> tuple[ScaffoldConfig, bool, CliStyler, CliStyler]:
+) -> tuple[ScaffoldConfig, bool, bool, CliStyler, CliStyler]:
     """Parsea argumentos, ejecuta prompts interactivos faltantes y arma `ScaffoldConfig`."""
     args = build_init_parser().parse_args(args_list)
     no_color = force_no_color or args.no_color
@@ -134,7 +135,7 @@ def _resolve_init_config(
         templates_dir=args.templates_dir,
         overwrite=args.force,
     )
-    return config, args.dry_run, out_style, err_style
+    return config, args.dry_run, interactive_mode, out_style, err_style
 
 
 def run_init_command(
@@ -147,8 +148,9 @@ def run_init_command(
 ) -> int:
     """Ejecuta el flujo de creación (o vista previa `--dry-run`) de un proyecto SDD."""
     err_style = CliStyler(resolve_color_enabled(err_stream, no_color=force_no_color))
+    interactive_mode = False
     try:
-        config, dry_run, out_style, err_style = _resolve_init_config(
+        config, dry_run, interactive_mode, out_style, err_style = _resolve_init_config(
             args_list,
             input_fn,
             out_stream,
@@ -169,6 +171,8 @@ def run_init_command(
                 ),
                 file=out_stream,
             )
+            if interactive_mode:
+                prompt_exit_pause(input_fn=input_fn, styler=out_style)
             return 0
 
         result = create_sdd_project(config)
@@ -177,6 +181,8 @@ def run_init_command(
         return 130
     except (ValidationError, ProjectExistsError, OSError) as exc:
         print(err_style.error(f"Error: {exc}"), file=err_stream)
+        if interactive_mode:
+            prompt_exit_pause(input_fn=input_fn, styler=err_style)
         return 1
 
     ide_names = ", ".join(IDE_PROFILES[key].display_name for key in config.ides)
@@ -205,4 +211,6 @@ def run_init_command(
     )
     print("", file=out_stream)
     print(format_next_steps(result.project_root, config.ides, out_style), file=out_stream)
+    if interactive_mode:
+        prompt_exit_pause(input_fn=input_fn, styler=out_style)
     return 0

@@ -35,6 +35,7 @@ from .cli_parsers import (
 from .cli_prompts import (
     InputFn,
     prompt_app_type_selection,
+    prompt_exit_pause,
     prompt_ide_selection,
     prompt_mcp_selection,
     prompt_preset_selection,
@@ -73,6 +74,7 @@ __all__ = [
     "build_sync_mcp_parser",
     "main",
     "prompt_app_type_selection",
+    "prompt_exit_pause",
     "prompt_ide_selection",
     "prompt_mcp_selection",
     "prompt_preset_selection",

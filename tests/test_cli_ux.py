@@ -243,6 +243,34 @@ class TestCliUx(unittest.TestCase):
         )
         self.assertNotIn("Spec-Driven Development CLI", out_without.getvalue())
 
+    def test_interactive_init_pauses_for_enter_at_end_while_non_interactive_does_not(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            seen_prompts: list[str] = []
+            answers = iter(["pause-app", "2", "1", "1", ""])
+
+            def _capture_input(prompt: str) -> str:
+                seen_prompts.append(prompt)
+                return next(answers)
+
+            code = main(
+                argv=["--output", tmp],
+                input_fn=_capture_input,
+                out_stream=io.StringIO(),
+                err_stream=io.StringIO(),
+            )
+            self.assertEqual(code, 0)
+            self.assertTrue(any("Presiona Enter para salir" in p for p in seen_prompts))
+
+            non_interactive_prompts: list[str] = []
+            code_direct = main(
+                argv=["direct-app", "--output", tmp],
+                input_fn=lambda p: (non_interactive_prompts.append(p), "")[1],
+                out_stream=io.StringIO(),
+                err_stream=io.StringIO(),
+            )
+            self.assertEqual(code_direct, 0)
+            self.assertEqual(non_interactive_prompts, [])
+
 
 if __name__ == "__main__":
     unittest.main()

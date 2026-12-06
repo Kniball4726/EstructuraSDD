@@ -155,3 +155,15 @@ def prompt_preset_selection(
             return parse_preset_selection(raw_choice)
         except ValueError as exc:
             print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_exit_pause(
+    input_fn: InputFn = input,
+    styler: CliStyler | None = None,
+) -> None:
+    """Espera a que el usuario presione Enter antes de cerrar la consola en modo interactivo."""
+    style = styler or CliStyler(enabled=False)
+    try:
+        input_fn(style.dim("\nPresiona Enter para salir... "))
+    except (EOFError, KeyboardInterrupt, StopIteration):
+        return
