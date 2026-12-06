@@ -16,6 +16,7 @@ from .ide_profiles import (
     includes_docs_constitution,
     primary_constitution_path,
 )
+from .stack_builders import build_stack_artifacts
 from .templates import (
     render_agents_md,
     render_constitution_md,
@@ -96,6 +97,7 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
             preset_name=normalized.preset,
             created_on=normalized.created_on,
             mcps=normalized.mcps,
+            app_type_name=normalized.app_type,
             templates_dir=templates_dir,
         )
         directories_list.extend(ide_artifacts.directories)
@@ -111,6 +113,7 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
                     normalized.project_name,
                     normalized.src_dir,
                     preset_name=normalized.preset,
+                    app_type_name=normalized.app_type,
                     templates_dir=templates_dir,
                 ),
             )
@@ -160,6 +163,7 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
                     normalized.project_name,
                     normalized.initial_spec_id,
                     normalized.created_on,
+                    app_type_name=normalized.app_type,
                     templates_dir=templates_dir,
                 ),
             ),
@@ -170,6 +174,7 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
                     normalized.initial_spec_id,
                     normalized.src_dir,
                     preset_name=normalized.preset,
+                    app_type_name=normalized.app_type,
                     templates_dir=templates_dir,
                 ),
             ),
@@ -178,11 +183,21 @@ def build_scaffold_plan(config: ScaffoldConfig) -> ScaffoldPlan:
                 render_tasks_md(
                     normalized.project_name,
                     normalized.initial_spec_id,
+                    app_type_name=normalized.app_type,
                     templates_dir=templates_dir,
                 ),
             ),
         ]
     )
+
+    stack_artifacts = build_stack_artifacts(
+        preset_name=normalized.preset,
+        project_name=normalized.project_name,
+        src_dir=normalized.src_dir,
+        templates_dir=templates_dir,
+    )
+    directories_list.extend(stack_artifacts.directories)
+    files.extend(stack_artifacts.files)
 
     deduped_dirs = tuple(dict.fromkeys(directories_list))
     for empty_dir in _find_empty_leaf_directories(deduped_dirs, files):

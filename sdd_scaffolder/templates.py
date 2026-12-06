@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+from .app_types import DEFAULT_APP_TYPE, get_app_type
 from .mcp_renderers import (
     render_mcp_servers_config_json,
     render_opencode_mcp_json,
@@ -114,15 +115,19 @@ def render_constitution_md(
     project_name: str,
     src_dir: str,
     preset_name: str = DEFAULT_PRESET_NAME,
+    app_type_name: str = DEFAULT_APP_TYPE,
     templates_dir: Path | None = None,
 ) -> str:
-    """Genera la plantilla base para constitution.md según el perfil."""
+    """Genera la plantilla base para constitution.md según el perfil y tipo de desarrollo."""
     preset = get_preset(preset_name)
+    app_type = get_app_type(app_type_name)
     return render_template(
         "constitution.md.tmpl",
         {
             "project_name": project_name,
             "src_dir": src_dir,
+            "app_type_label": app_type.display_name,
+            "architecture_focus": app_type.architecture_focus,
             "runtime_stack": preset.runtime_stack,
             "code_conventions": preset.code_conventions,
             "test_strategy": preset.test_strategy,

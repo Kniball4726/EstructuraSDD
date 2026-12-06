@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 from ._version import __version__
+from .app_types import APP_TYPE_ORDER, DEFAULT_APP_TYPE
 from .cli_extension_parsers import (
     add_no_banner_argument,
     add_no_color_argument,
@@ -35,6 +36,7 @@ def build_init_parser() -> argparse.ArgumentParser:
     """Construye el parser de argumentos para crear un proyecto SDD."""
     ide_choices_help = ", ".join(IDE_ORDER)
     mcp_choices_help = ", ".join(MCP_ORDER)
+    app_type_choices_help = ", ".join(APP_TYPE_ORDER)
     preset_choices_help = ", ".join(PRESET_ORDER)
     parser = argparse.ArgumentParser(
         prog="sdd-init",
@@ -46,7 +48,7 @@ def build_init_parser() -> argparse.ArgumentParser:
             "Ejemplos:\n"
             "  sdd-init\n"
             "  sdd-init list\n"
-            "  sdd-init mi-proyecto --ide opencode,antigravity --mcp filesystem,context7 --preset python --git\n"
+            "  sdd-init mi-api --ide opencode,antigravity --mcp filesystem,context7 --type api --preset python\n"
             "  sdd-init mi-proyecto --ide all --dry-run\n"
             '  sdd-init add-spec mi-proyecto --title "Autenticación"\n'
             "  sdd-init add-ide mi-proyecto --ide cursor,claude-code\n"
@@ -95,6 +97,15 @@ def build_init_parser() -> argparse.ArgumentParser:
         default=DEFAULT_SRC_DIR,
         help=f"Nombre de la carpeta para el código fuente (por defecto: {DEFAULT_SRC_DIR}).",
     )
+    parser.add_argument(
+        "--type",
+        dest="app_type",
+        default=None,
+        help=(
+            f"Tipo de desarrollo para adaptar guías SDD ({app_type_choices_help}; "
+            f"por defecto: {DEFAULT_APP_TYPE})."
+        ),
+    )
     add_preset_and_templates_arguments(
         parser,
         (
@@ -102,12 +113,6 @@ def build_init_parser() -> argparse.ArgumentParser:
             f"por defecto: {DEFAULT_PRESET_NAME})."
         ),
         default_preset=None,
-    )
-    parser.add_argument(
-        "--git",
-        action="store_true",
-        default=False,
-        help="Inicializa un repositorio Git ('git init') en el proyecto generado.",
     )
     parser.add_argument(
         "--dry-run",

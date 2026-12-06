@@ -27,6 +27,7 @@ class BuilderContext:
     created_on: date
     mcps: tuple[str, ...]
     templates_dir: Path | None
+    app_type_name: str = "general"
 
 
 def base_template_vars(ctx: BuilderContext) -> dict[str, str]:

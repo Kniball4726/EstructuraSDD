@@ -1,0 +1,14 @@
+package com.example.$java_pkg;
+
+public final class App {
+    private App() {
+    }
+
+    public static String greet(String name) {
+        return "Hola desde " + name;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(greet("$project_name"));
+    }
+}

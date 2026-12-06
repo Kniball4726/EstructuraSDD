@@ -1,6 +1,14 @@
 """Generador automatizado de scaffolding para Spec-Driven Development (SDD)."""
 
 from ._version import __version__
+from .app_types import (
+    APP_TYPE_ORDER,
+    APP_TYPES,
+    DEFAULT_APP_TYPE,
+    AppTypeProfile,
+    get_app_type,
+    parse_app_type_selection,
+)
 from .blueprint import build_scaffold_plan
 from .config import (
     DEFAULT_AGENT_DIRS,
@@ -44,14 +52,18 @@ from .mcp_catalog import (
     ides_support_project_mcp,
     parse_mcp_selection,
 )
-from .presets import DEFAULT_PRESET_NAME, PRESETS, ProjectPreset, get_preset
+from .presets import DEFAULT_PRESET_NAME, PRESET_ORDER, PRESETS, ProjectPreset, get_preset
 from .specs import InvalidProjectError, add_spec_iteration, find_next_spec_id
+from .stack_builders import StackArtifacts, build_stack_artifacts
 from .validators import ValidationError
 
 __all__ = [
     "__version__",
+    "APP_TYPES",
+    "APP_TYPE_ORDER",
     "DEFAULT_AGENT_DIRS",
     "DEFAULT_AGENT_SUBDIRS",
+    "DEFAULT_APP_TYPE",
     "DEFAULT_IDE",
     "DEFAULT_IDES",
     "DEFAULT_MCPS",
@@ -63,6 +75,8 @@ __all__ = [
     "MCP_CATALOG",
     "MCP_ORDER",
     "PRESETS",
+    "PRESET_ORDER",
+    "AppTypeProfile",
     "GitInitError",
     "IdeAdditionResult",
     "IdeProfile",
@@ -77,6 +91,7 @@ __all__ = [
     "ScaffoldResult",
     "SpecAudit",
     "SpecResult",
+    "StackArtifacts",
     "ValidationError",
     "add_ides_to_project",
     "add_mcps_to_project",
@@ -84,13 +99,16 @@ __all__ = [
     "audit_sdd_project",
     "audit_to_dict",
     "build_scaffold_plan",
+    "build_stack_artifacts",
     "create_sdd_project",
     "find_next_spec_id",
     "format_audit_json",
     "format_audit_report",
+    "get_app_type",
     "get_preset",
     "ides_support_project_mcp",
     "init_git_repository",
+    "parse_app_type_selection",
     "parse_ide_selection",
     "parse_mcp_selection",
 ]

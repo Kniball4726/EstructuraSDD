@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import TextIO
 
 from ._version import __version__
+from .app_types import APP_TYPES, DEFAULT_APP_TYPE
 from .blueprint import build_scaffold_plan
 from .cli_banner import print_welcome_banner
 from .cli_parsers import build_init_parser
 from .cli_presentation import format_dry_run_preview, format_next_steps
 from .cli_prompts import (
     InputFn,
-    prompt_git_init,
+    prompt_app_type_selection,
     prompt_ide_selection,
     prompt_mcp_selection,
     prompt_preset_selection,
@@ -20,12 +21,17 @@ from .cli_prompts import (
 from .cli_style import CliStyler, resolve_color_enabled
 from .config import ScaffoldConfig
 from .generator import ProjectExistsError, create_sdd_project
-from .git_ops import GitInitError
 from .ide_profiles import DEFAULT_IDES, IDE_PROFILES
 from .mcp_catalog import DEFAULT_MCPS, MCP_CATALOG, ides_support_project_mcp
 from .presets import DEFAULT_PRESET_NAME
 from .tree_formatter import format_directory_tree
-from .validators import ValidationError, validate_ides, validate_mcps, validate_preset_name
+from .validators import (
+    ValidationError,
+    validate_app_type,
+    validate_ides,
+    validate_mcps,
+    validate_preset_name,
+)
 
 
 def _resolve_init_config(
@@ -76,6 +82,18 @@ def _resolve_init_config(
     else:
         selected_mcps = DEFAULT_MCPS
 
+    if args.app_type is not None:
+        selected_app_type = validate_app_type(args.app_type)
+    elif interactive_mode:
+        selected_app_type = prompt_app_type_selection(
+            input_fn=input_fn,
+            out_stream=out_stream,
+            err_stream=err_stream,
+            styler=out_style,
+        )
+    else:
+        selected_app_type = DEFAULT_APP_TYPE
+
     if args.preset is not None:
         selected_preset = validate_preset_name(args.preset)
     elif interactive_mode:
@@ -88,15 +106,6 @@ def _resolve_init_config(
     else:
         selected_preset = DEFAULT_PRESET_NAME
 
-    if args.git:
-        init_git = True
-    elif interactive_mode and not args.dry_run:
-        init_git = prompt_git_init(
-            input_fn=input_fn, err_stream=err_stream, styler=err_style
-        )
-    else:
-        init_git = False
-
     config = ScaffoldConfig(
         project_name=project_name,
         base_dir=args.output,
@@ -104,7 +113,8 @@ def _resolve_init_config(
         ides=selected_ides,
         mcps=selected_mcps,
         preset=selected_preset,
-        init_git=init_git,
+        app_type=selected_app_type,
+        init_git=False,
         templates_dir=args.templates_dir,
         overwrite=args.force,
     )
@@ -149,7 +159,7 @@ def run_init_command(
     except (KeyboardInterrupt, EOFError):
         print(err_style.warn("\nOperación cancelada por el usuario."), file=err_stream)
         return 130
-    except (ValidationError, ProjectExistsError, GitInitError, OSError) as exc:
+    except (ValidationError, ProjectExistsError, OSError) as exc:
         print(err_style.error(f"Error: {exc}"), file=err_stream)
         return 1
 
@@ -161,11 +171,14 @@ def run_init_command(
         file=out_stream,
     )
     print(f"Entorno(s) configurado(s): {ide_names}", file=out_stream)
+    if config.app_type != DEFAULT_APP_TYPE:
+        print(
+            f"Tipo de desarrollo: {APP_TYPES[config.app_type].display_name}",
+            file=out_stream,
+        )
     if config.mcps:
         mcp_names = ", ".join(MCP_CATALOG[key].display_name for key in config.mcps)
         print(f"Servidores MCP preconfigurados: {mcp_names}", file=out_stream)
-    if result.git_initialized:
-        print(out_style.info("Repositorio Git inicializado correctamente."), file=out_stream)
     print("", file=out_stream)
     print(
         format_directory_tree(

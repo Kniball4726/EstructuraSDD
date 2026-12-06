@@ -50,6 +50,7 @@ sdd_scaffolder = [
     "template_files/*.tmpl",
     "template_files/opencode_commands/*.tmpl",
     "template_files/ide/*.tmpl",
+    "template_files/stacks/*.tmpl",
 ]
 
 [tool.ruff]

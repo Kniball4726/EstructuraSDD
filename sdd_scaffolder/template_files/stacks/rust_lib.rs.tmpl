@@ -1,0 +1,13 @@
+pub fn greet(name: &str) -> String {
+    format!("Hola desde {name}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::greet;
+
+    #[test]
+    fn greet_contains_name() {
+        assert!(greet("$project_name").contains("$project_name"));
+    }
+}

@@ -4,6 +4,19 @@ Todos los cambios relevantes de **sdd-scaffolder (`sdd-init`)** se documentan en
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-05
+
+### Agregado
+- **Scaffolding nativo por lenguaje (`--preset`):** 8 perfiles soportados (`generic`, `python`, `node`, `go`, `rust`, `java`, `dotnet`, `php`) mediante el subpaquete modular `sdd_scaffolder/stack_builders/` y 26 plantillas externas `.tmpl`, generando archivos de proyecto, código base, pruebas smoke y `.gitignore` propios de cada stack.
+- **Perfiles ortogonales de tipo de desarrollo (`--type`):** 6 tipos (`general`, `api`, `web`, `microservice`, `desktop`, `cli`) en `sdd_scaffolder/app_types.py` que enriquecen `constitution.md`, `spec.md`, `plan.md` y `tasks.md` con principios arquitectónicos, RNFs, capas recomendadas y enfoque de pruebas. Disponible en `init` (interactivo y por flag), `add-spec` y `list`.
+
+### Cambiado
+- Retirada la opción `--git` y la pregunta interactiva de `git init` del CLI para simplificar el flujo interactivo y evitar fallos locales de entorno Git (la API Python `ScaffoldConfig.init_git` se conserva por retrocompatibilidad).
+
+### Corregido
+- Compatibilidad de los menús interactivos en consolas Windows CMD (`cp850`) reemplazando guiones largos `—` por `-`.
+- Decodificación explícita UTF-8 (`errors="replace"`) en `git_ops.py` para usos programáticos.
+
 ## [1.2.1] - 2026-12-05
 
 ### Agregado
@@ -55,6 +68,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Agregado
 - Versión inicial de `sdd-scaffolder` con soporte para 8 IDEs/agentes (`opencode`, `antigravity`, `spec-kit`, `claude-code`, `cursor`, `vscode-copilot`, `codex`, `grok`), perfiles `generic`/`python`/`node`, subcomando `add-spec`, soporte `--git`, plantillas externas `.tmpl`, CI multiplataforma y compilación standalone con PyInstaller.
 
+[1.3.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.1.0...v1.1.1

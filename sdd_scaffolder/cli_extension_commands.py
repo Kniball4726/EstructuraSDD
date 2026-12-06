@@ -55,6 +55,7 @@ def run_add_spec_command(
             title=args.title,
             src_dir=args.src_dir,
             preset=args.preset,
+            app_type=args.app_type,
             templates_dir=args.templates_dir,
         )
     except (ValidationError, InvalidProjectError, OSError) as exc:

@@ -1,0 +1,13 @@
+package app
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestGreet(t *testing.T) {
+	got := Greet("$project_name")
+	if !strings.Contains(got, "$project_name") {
+		t.Fatalf("esperaba que %q contuviera %q", got, "$project_name")
+	}
+}

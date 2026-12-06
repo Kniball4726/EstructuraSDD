@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .app_types import get_app_type
 from .ide_profiles import parse_ide_selection, reserved_dirs_for_ides
 from .mcp_catalog import parse_mcp_selection
 from .presets import get_preset
@@ -86,6 +87,14 @@ def validate_preset_name(name: str) -> str:
         raise ValidationError(str(exc)) from exc
 
 
+def validate_app_type(name: str) -> str:
+    """Valida que el tipo de desarrollo exista y devuelve su clave normalizada."""
+    try:
+        return get_app_type(name).key
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+
+
 def validate_ides(ides: tuple[str, ...] | str) -> tuple[str, ...]:
     """Valida y normaliza uno o varios IDEs seleccionados."""
     raw = ",".join(ides) if isinstance(ides, tuple) else ides
@@ -125,6 +134,7 @@ def normalize_config(config: ScaffoldConfig) -> ScaffoldConfig:
         config.initial_spec_id, field_label="identificador de spec"
     )
     preset = validate_preset_name(config.preset)
+    app_type = validate_app_type(config.app_type)
     ides = validate_ides(config.ides)
     mcps = validate_mcps(config.mcps)
     templates_dir = validate_templates_dir(config.templates_dir)
@@ -157,6 +167,7 @@ def normalize_config(config: ScaffoldConfig) -> ScaffoldConfig:
         mcps=mcps,
         initial_spec_id=spec_id,
         preset=preset,
+        app_type=app_type,
         init_git=config.init_git,
         templates_dir=templates_dir,
         overwrite=config.overwrite,

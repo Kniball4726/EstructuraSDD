@@ -1,0 +1,13 @@
+using $pascal_name;
+using Xunit;
+
+namespace $pascal_name.Tests;
+
+public sealed class SmokeTests
+{
+    [Fact]
+    public void GreetIncludesProjectName()
+    {
+        Assert.Contains("$project_name", Greeter.Greet());
+    }
+}

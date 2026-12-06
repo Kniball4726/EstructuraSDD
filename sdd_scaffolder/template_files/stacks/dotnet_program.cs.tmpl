@@ -1,0 +1,14 @@
+namespace $pascal_name;
+
+public static class Greeter
+{
+    public static string Greet(string name = "$project_name") => $$"Hola desde {name}";
+}
+
+internal static class Program
+{
+    private static void Main()
+    {
+        Console.WriteLine(Greeter.Greet());
+    }
+}

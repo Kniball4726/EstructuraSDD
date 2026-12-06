@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 from types import MappingProxyType
 
+from .app_types import DEFAULT_APP_TYPE
 from .ide_profiles import DEFAULT_IDES
 from .mcp_catalog import DEFAULT_MCPS
 from .presets import DEFAULT_PRESET_NAME
@@ -35,6 +36,7 @@ class ScaffoldConfig:
     mcps: tuple[str, ...] = DEFAULT_MCPS
     initial_spec_id: str = INITIAL_SPEC_ID
     preset: str = DEFAULT_PRESET_NAME
+    app_type: str = DEFAULT_APP_TYPE
     init_git: bool = False
     templates_dir: Path | None = None
     overwrite: bool = False

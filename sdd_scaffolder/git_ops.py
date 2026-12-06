@@ -19,6 +19,8 @@ def init_git_repository(project_root: Path) -> None:
             check=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
     except FileNotFoundError as exc:
         raise GitInitError(

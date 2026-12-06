@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+from .app_types import APP_TYPE_ORDER, APP_TYPES
 from .cli_style import CliStyler
 from .ide_profiles import IDE_ORDER, IDE_PROFILES
 from .mcp_catalog import MCP_CATALOG, MCP_ORDER, MCP_SUPPORTED_IDES
@@ -33,6 +34,15 @@ def format_catalog_list(styler: CliStyler | None = None) -> str:
         lines.append(f"  {index}. {key:<15} {profile.display_name}{mcp_badge}{default_badge}")
 
     lines.append("")
+    lines.append(style.bold("Tipos de desarrollo (--type):"))
+    for index, key in enumerate(APP_TYPE_ORDER, start=1):
+        profile = APP_TYPES[key]
+        default_badge = style.dim(" (por defecto)") if index == 1 else ""
+        lines.append(
+            f"  {index}. {key:<15} {profile.display_name} - {profile.description}{default_badge}"
+        )
+
+    lines.append("")
     lines.append(style.bold("Perfiles de stack (--preset):"))
     for index, key in enumerate(PRESET_ORDER, start=1):
         preset = PRESETS[key]
@@ -43,7 +53,7 @@ def format_catalog_list(styler: CliStyler | None = None) -> str:
     lines.append(style.bold("Servidores MCP preconfigurables (--mcp):"))
     for index, key in enumerate(MCP_ORDER, start=1):
         server = MCP_CATALOG[key]
-        lines.append(f"  {index}. {key:<15} {server.display_name} — {server.description}")
+        lines.append(f"  {index}. {key:<15} {server.display_name} - {server.description}")
 
     return "\n".join(lines)
 

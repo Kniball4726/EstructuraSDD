@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 from typing import TextIO
 
+from .app_types import APP_TYPE_ORDER, APP_TYPES, parse_app_type_selection
 from .cli_style import CliStyler
 from .ide_profiles import IDE_ORDER, IDE_PROFILES
 from .mcp_catalog import MCP_CATALOG, MCP_ORDER
@@ -13,9 +14,6 @@ from .presets import PRESET_ORDER, PRESETS, parse_preset_selection
 from .validators import ValidationError, validate_ides, validate_mcps, validate_project_name
 
 InputFn = Callable[[str], str]
-
-_YES_TOKENS = frozenset({"s", "si", "sí", "y", "yes"})
-_NO_TOKENS = frozenset({"", "n", "no"})
 
 
 def prompt_project_name(
@@ -79,7 +77,7 @@ def prompt_mcp_selection(
     )
     for index, key in enumerate(MCP_ORDER, start=1):
         server = MCP_CATALOG[key]
-        print(f"  {index}. {server.display_name} — {server.description}", file=out_stream)
+        print(f"  {index}. {server.display_name} - {server.description}", file=out_stream)
 
     prompt_text = f"Selecciona MCPs [1-{len(MCP_ORDER)}] (Enter = ninguno): "
     while True:
@@ -87,6 +85,32 @@ def prompt_mcp_selection(
         try:
             return validate_mcps(raw_choice)
         except ValidationError as exc:
+            print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_app_type_selection(
+    input_fn: InputFn = input,
+    out_stream: TextIO = sys.stdout,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+) -> str:
+    """Muestra los tipos de desarrollo disponibles y devuelve el elegido (Enter = general)."""
+    style = styler or CliStyler(enabled=False)
+    print(style.bold("\n¿Qué tipo de desarrollo vas a construir?"), file=out_stream)
+    for index, key in enumerate(APP_TYPE_ORDER, start=1):
+        profile = APP_TYPES[key]
+        default_tag = style.dim(" (por defecto)") if index == 1 else ""
+        print(
+            f"  {index}. {key} - {profile.display_name}: {profile.description}{default_tag}",
+            file=out_stream,
+        )
+
+    prompt_text = f"Selecciona tipo [1-{len(APP_TYPE_ORDER)}] (Enter = 1): "
+    while True:
+        raw_choice = input_fn(prompt_text)
+        try:
+            return parse_app_type_selection(raw_choice)
+        except ValueError as exc:
             print(style.error(f"Error: {exc}"), file=err_stream)
 
 
@@ -102,7 +126,7 @@ def prompt_preset_selection(
     for index, key in enumerate(PRESET_ORDER, start=1):
         preset = PRESETS[key]
         default_tag = style.dim(" (por defecto)") if index == 1 else ""
-        print(f"  {index}. {key} — {preset.runtime_stack}{default_tag}", file=out_stream)
+        print(f"  {index}. {key} - {preset.runtime_stack}{default_tag}", file=out_stream)
 
     prompt_text = f"Selecciona perfil [1-{len(PRESET_ORDER)}] (Enter = 1): "
     while True:
@@ -111,19 +135,3 @@ def prompt_preset_selection(
             return parse_preset_selection(raw_choice)
         except ValueError as exc:
             print(style.error(f"Error: {exc}"), file=err_stream)
-
-
-def prompt_git_init(
-    input_fn: InputFn = input,
-    err_stream: TextIO = sys.stderr,
-    styler: CliStyler | None = None,
-) -> bool:
-    """Pregunta si se desea inicializar un repositorio Git (Enter = No)."""
-    style = styler or CliStyler(enabled=False)
-    while True:
-        answer = input_fn("\n¿Inicializar repositorio Git ('git init')? [s/N]: ").strip().lower()
-        if answer in _YES_TOKENS:
-            return True
-        if answer in _NO_TOKENS:
-            return False
-        print(style.error("Error: Responde 's' (sí) o 'n' (no)."), file=err_stream)

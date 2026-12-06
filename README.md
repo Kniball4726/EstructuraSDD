@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Cafecito](https://img.shields.io/badge/Cafecito-Invitame%20un%20caf%C3%A9-FF813F.svg)](https://cafecito.app/kniball4726)
 
-CLI en Python (sin dependencias externas en ejecución) para crear, extender y auditar proyectos con estructura **Spec-Driven Development (SDD)** adaptada a **8 IDEs/agentes**, con perfiles por stack, servidores MCP nativos, soporte Git y binarios standalone para Windows, Linux y macOS.
+CLI en Python (sin dependencias externas en ejecución) para crear, extender y auditar proyectos con estructura **Spec-Driven Development (SDD)** adaptada a **8 IDEs/agentes**, con perfiles por stack, servidores MCP nativos y binarios standalone para Windows, Linux y macOS.
 
 ---
 
@@ -59,19 +59,22 @@ El asistente te guiará paso a paso:
 1. **Nombre del proyecto** (ej. `mi-proyecto-sdd`).
 2. **IDE(s) o agente(s)** (puedes elegir varios separados por coma, ej. `1,2,7`, o `all`, o **Enter** para OpenCode por defecto).
 3. **Servidores MCP opcionales** (cuando alguno de los IDEs elegidos gestiona MCP a nivel de proyecto).
-4. **Perfil de stack** (`generic`, `python` o `node`; Enter = `generic`).
-5. **Inicializar Git** (`[s/N]`; Enter = No).
+4. **Tipo de desarrollo (`--type`)** (`general`, `api`, `web`, `microservice`, `desktop` o `cli`; Enter = `general`), que adapta las guías arquitectónicas de `constitution.md`, `spec.md`, `plan.md` y `tasks.md`.
+5. **Perfil de stack (`--preset`)** (`generic`, `python`, `node`, `go`, `rust`, `java`, `dotnet` o `php`; Enter = `generic`), que además genera el scaffolding inicial del lenguaje elegido.
 
 Al finalizar, muestra el árbol generado y un resumen de **Próximos pasos** adaptado al IDE elegido.
 
 ### 2. Crear un proyecto directamente con flags
 
 ```bash
-# Elegir IDEs + servidores MCP + perfil de stack + inicializar Git
-sdd-init mi-api --ide opencode,antigravity --mcp filesystem,context7,github --preset python --git
+# Elegir IDEs + servidores MCP + tipo de desarrollo + stack de lenguaje
+sdd-init mi-api --ide opencode,antigravity --mcp filesystem,context7,github --type api --preset python
 
-# Combinar varios IDEs en el mismo repositorio
-sdd-init mi-web --ide opencode,antigravity,codex --preset node --git
+# Combinar varios IDEs en un proyecto web TypeScript
+sdd-init mi-web --ide opencode,antigravity,codex --type web --preset node
+
+# Microservicio en Go
+sdd-init svc-pagos --ide claude-code --type microservice --preset go
 
 # Crear en otra ruta y con carpeta de código personalizada
 sdd-init mi-app --ide grok --mcp filesystem,postgres --output ./proyectos --src-dir app
@@ -166,8 +169,39 @@ sdd-init doctor --help
 | 7 | `codex` | **ChatGPT / Codex** | `.codex/config.toml`, `.agents/skills/sdd-workflow/SKILL.md`, `AGENTS.md` |
 | 8 | `grok` | **Grok** | `GROK.md`, `.grok/config.toml`, `.grok/rules/sdd.md`, `.grok/skills/sdd-workflow/SKILL.md` |
 
-- **Perfiles de stack (`--preset`):** `generic` *(por defecto)*, `python`, `node`.
 - **Servidores MCP (`--mcp`):** `filesystem`, `github`, `context7`, `memory`, `sqlite`, `postgres` (o `all` / `none`).
+
+---
+
+## Tipos de desarrollo soportados (`--type`)
+
+Ortogonal al lenguaje elegido, `--type` adapta `docs/constitution.md`, `specs/<NNN>/spec.md`, `plan.md` y `tasks.md` al tipo de software:
+
+| # | Clave `--type` | Tipo | Enfoque SDD inyectado |
+| --- | --- | --- | --- |
+| 1 | `general` *(defecto)* | **General** | Estructura SDD abierta y desacoplada |
+| 2 | `api` | **API (REST / GraphQL / RPC)** | Contratos, validación en frontera, auth y pruebas de contrato |
+| 3 | `web` | **Aplicación Web** | Componentes/estado, accesibilidad (WCAG), responsive y E2E |
+| 4 | `microservice` | **Microservicio** | Bounded context, idempotencia, healthchecks y observabilidad |
+| 5 | `desktop` | **Aplicación de Escritorio** | UI desacoplada, persistencia local, offline-first y empaquetado |
+| 6 | `cli` | **CLI / Librería** | Contratos de flags, códigos de salida, TTY/pipes y API pública |
+
+---
+
+## Stacks de programación soportados (`--preset`)
+
+Al elegir un stack distinto de `generic`, `sdd-init` genera también su configuración y código de arranque nativo dentro del proyecto SDD:
+
+| # | Clave `--preset` | Stack | Scaffolding de lenguaje generado |
+| --- | --- | --- | --- |
+| 1 | `generic` *(defecto)* | Abierto / agnóstico | Solo estructura SDD (`src/` y `tests/` vacíos) |
+| 2 | `python` | **Python 3.11+** | `pyproject.toml`, `src/<paquete>/__init__.py`, `main.py`, `tests/test_smoke.py` |
+| 3 | `node` | **Node.js 20+ / TypeScript** | `package.json`, `tsconfig.json`, `src/index.ts`, `tests/index.test.ts` |
+| 4 | `go` | **Go 1.22+** | `go.mod`, `cmd/<app>/main.go`, `internal/app/app.go`, `app_test.go` |
+| 5 | `rust` | **Rust 2021+ / Cargo** | `Cargo.toml`, `src/lib.rs`, `src/main.rs`, `tests/integration_test.rs` |
+| 6 | `java` | **Java 21+ / Maven** | `pom.xml`, `src/main/java/.../App.java`, `src/test/java/.../AppTest.java` |
+| 7 | `dotnet` | **.NET 8+ / C#** | `src/<App>/<App>.csproj`, `Program.cs`, `tests/<App>.Tests/` (xUnit) |
+| 8 | `php` | **PHP 8.3+ / Composer** | `composer.json` (PSR-4), `src/App.php`, `tests/AppTest.php` |
 
 ---
 
@@ -217,9 +251,9 @@ git push origin master v1.2.0
 
 `sdd_scaffolder/` sigue una arquitectura por capas acíclica y módulos pequeños de responsabilidad única (SRP):
 
-- **Dominio y catálogos:** `config.py`, `presets.py`, `ide_profiles.py`, `mcp_catalog.py`, `validators.py`, `suggestions.py`
+- **Dominio y catálogos:** `config.py`, `app_types.py`, `presets.py`, `ide_profiles.py`, `mcp_catalog.py`, `validators.py`, `suggestions.py`
 - **Plantillas y renderizado:** `template_loader.py`, `templates.py`, `spec_templates.py`, `mcp_renderers.py`, `mcp_merger.py`
-- **Constructores por IDE:** `builders/` (`context.py`, `prompts.py`, `agent_clis.py`, `editor_suites.py`), `ide_builders.py`, `blueprint.py`
+- **Constructores por IDE y Stack:** `builders/` (`context.py`, `prompts.py`, `agent_clis.py`, `editor_suites.py`), `ide_builders.py`, `stack_builders/` (`context.py`, `scripting_stacks.py`, `compiled_stacks.py`), `blueprint.py`
 - **Servicios de proyecto:** `project_discovery.py`, `generator.py`, `specs.py`, `doctor.py`, `doctor_models.py`, `doctor_report.py`, `ide_extension.py`, `mcp_extension.py`, `git_ops.py`
 - **Capa CLI y presentación:** `cli.py`, `cli_parsers.py`, `cli_extension_parsers.py`, `cli_init_command.py`, `cli_extension_commands.py`, `cli_inspect_commands.py`, `cli_prompts.py`, `cli_banner.py`, `cli_presentation.py`, `cli_style.py`, `tree_formatter.py`
 

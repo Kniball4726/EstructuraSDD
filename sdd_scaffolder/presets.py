@@ -22,7 +22,16 @@ class ProjectPreset:
 
 DEFAULT_PRESET_NAME: str = "generic"
 
-PRESET_ORDER: tuple[str, ...] = ("generic", "python", "node")
+PRESET_ORDER: tuple[str, ...] = (
+    "generic",
+    "python",
+    "node",
+    "go",
+    "rust",
+    "java",
+    "dotnet",
+    "php",
+)
 
 PRESETS: Mapping[str, ProjectPreset] = MappingProxyType(
     {
@@ -46,6 +55,41 @@ PRESETS: Mapping[str, ProjectPreset] = MappingProxyType(
             code_conventions="TypeScript estricto, ESLint y Prettier.",
             test_strategy="`npm test` / Vitest o Jest en `tests/`.",
             gitignore_template="gitignore_node.tmpl",
+        ),
+        "go": ProjectPreset(
+            name="go",
+            runtime_stack="Go 1.22+ (módulos Go)",
+            code_conventions="`gofmt`, `go vet`, `golangci-lint` y paquetes idiomáticos en `internal/`.",
+            test_strategy="`go test ./...` con pruebas de unidad e integración.",
+            gitignore_template="gitignore_go.tmpl",
+        ),
+        "rust": ProjectPreset(
+            name="rust",
+            runtime_stack="Rust 2021+ (Cargo)",
+            code_conventions="`rustfmt`, `cargo clippy -- -D warnings` y módulos cohesivos.",
+            test_strategy="`cargo test` (pruebas unitarias y `tests/`).",
+            gitignore_template="gitignore_rust.tmpl",
+        ),
+        "java": ProjectPreset(
+            name="java",
+            runtime_stack="Java 21+ (Maven)",
+            code_conventions="Convenciones estándar de Java, Checkstyle/Spotless y arquitectura por paquetes.",
+            test_strategy="`mvn test` con JUnit 5.",
+            gitignore_template="gitignore_java.tmpl",
+        ),
+        "dotnet": ProjectPreset(
+            name="dotnet",
+            runtime_stack=".NET 8+ / C#",
+            code_conventions="Nullable reference types, `dotnet format` y analizadores de Roslyn.",
+            test_strategy="`dotnet test` con xUnit.",
+            gitignore_template="gitignore_dotnet.tmpl",
+        ),
+        "php": ProjectPreset(
+            name="php",
+            runtime_stack="PHP 8.3+ (Composer / PSR-4)",
+            code_conventions="`declare(strict_types=1)`, PSR-12, PHPStan y PHP-CS-Fixer.",
+            test_strategy="`composer test` / PHPUnit en `tests/`.",
+            gitignore_template="gitignore_php.tmpl",
         ),
     }
 )

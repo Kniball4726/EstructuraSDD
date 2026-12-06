@@ -26,7 +26,7 @@ from .cli_parsers import (
 )
 from .cli_prompts import (
     InputFn,
-    prompt_git_init,
+    prompt_app_type_selection,
     prompt_ide_selection,
     prompt_mcp_selection,
     prompt_preset_selection,
@@ -56,7 +56,7 @@ __all__ = [
     "build_list_parser",
     "build_parser",
     "main",
-    "prompt_git_init",
+    "prompt_app_type_selection",
     "prompt_ide_selection",
     "prompt_mcp_selection",
     "prompt_preset_selection",

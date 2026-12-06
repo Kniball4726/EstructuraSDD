@@ -6,11 +6,13 @@ import re
 from datetime import date
 from pathlib import Path
 
+from .app_types import DEFAULT_APP_TYPE
 from .config import SpecResult
 from .presets import DEFAULT_PRESET_NAME
 from .project_discovery import InvalidProjectError, detect_src_dir
 from .templates import render_plan_md, render_spec_md, render_tasks_md
 from .validators import (
+    validate_app_type,
     validate_directory_name,
     validate_preset_name,
     validate_templates_dir,
@@ -46,6 +48,7 @@ def add_spec_iteration(
     title: str | None = None,
     src_dir: str | None = None,
     preset: str = DEFAULT_PRESET_NAME,
+    app_type: str = DEFAULT_APP_TYPE,
     templates_dir: Path | None = None,
     created_on: date | None = None,
 ) -> SpecResult:
@@ -63,6 +66,7 @@ def add_spec_iteration(
         )
 
     validated_preset = validate_preset_name(preset)
+    validated_app_type = validate_app_type(app_type)
     validated_templates = validate_templates_dir(templates_dir)
     effective_src_dir = (
         validate_directory_name(src_dir, field_label="carpeta de código")
@@ -84,6 +88,7 @@ def add_spec_iteration(
                 spec_id,
                 effective_date,
                 feature_title=title,
+                app_type_name=validated_app_type,
                 templates_dir=validated_templates,
             ),
         ),
@@ -95,6 +100,7 @@ def add_spec_iteration(
                 effective_src_dir,
                 preset_name=validated_preset,
                 feature_title=title,
+                app_type_name=validated_app_type,
                 templates_dir=validated_templates,
             ),
         ),
@@ -104,6 +110,7 @@ def add_spec_iteration(
                 project_name,
                 spec_id,
                 feature_title=title,
+                app_type_name=validated_app_type,
                 templates_dir=validated_templates,
             ),
         ),

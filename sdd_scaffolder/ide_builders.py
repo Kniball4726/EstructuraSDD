@@ -18,6 +18,7 @@ def build_ide_artifacts(
     preset_name: str,
     created_on: date,
     mcps: tuple[str, ...] = (),
+    app_type_name: str = "general",
     templates_dir: Path | None = None,
     constitution_path_override: str | None = None,
 ) -> IdeArtifacts:
@@ -30,6 +31,7 @@ def build_ide_artifacts(
         created_on=created_on,
         mcps=mcps,
         templates_dir=templates_dir,
+        app_type_name=app_type_name,
     )
 
     dirs: list[Path] = []

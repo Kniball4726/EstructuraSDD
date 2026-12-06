@@ -174,10 +174,10 @@ class TestCliUx(unittest.TestCase):
             )
             self.assertIn("¿Quisiste decir 'add-spec'?", err_sub.getvalue())
 
-    def test_interactive_preset_git_and_next_steps(self) -> None:
+    def test_interactive_preset_and_next_steps(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            # nombre, IDE (2=antigravity, sin MCP), preset inválido + 2(python), git inválido + s
-            answers = iter(["guided-app", "2", "99", "2", "talvez", "s"])
+            # nombre, IDE (2=antigravity, sin MCP), tipo (2=api), preset inválido + 2(python)
+            answers = iter(["guided-app", "2", "2", "99", "2"])
             out = io.StringIO()
             err = io.StringIO()
 
@@ -190,8 +190,10 @@ class TestCliUx(unittest.TestCase):
 
             self.assertEqual(code, 0)
             root = Path(tmp) / "guided-app"
-            self.assertTrue((root / ".git").is_dir())
-            self.assertIn("Python 3.11+", (root / "docs" / "constitution.md").read_text(encoding="utf-8"))
+            self.assertFalse((root / ".git").exists())
+            constitution = (root / "docs" / "constitution.md").read_text(encoding="utf-8")
+            self.assertIn("Python 3.11+", constitution)
+            self.assertIn("API (REST / GraphQL / RPC)", constitution)
             self.assertIn("Próximos pasos:", out.getvalue())
             self.assertIn("cd guided-app", out.getvalue())
             self.assertIn("Error:", err.getvalue())

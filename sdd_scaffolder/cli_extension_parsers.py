@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from .app_types import APP_TYPE_ORDER, DEFAULT_APP_TYPE
 from .ide_profiles import IDE_ORDER
 from .mcp_catalog import MCP_ORDER
 from .presets import DEFAULT_PRESET_NAME, PRESET_ORDER
@@ -58,6 +59,7 @@ def add_preset_and_templates_arguments(
 def build_add_spec_parser() -> argparse.ArgumentParser:
     """Construye el parser de argumentos para el subcomando `add-spec`."""
     preset_choices_help = ", ".join(PRESET_ORDER)
+    app_type_choices_help = ", ".join(APP_TYPE_ORDER)
     parser = argparse.ArgumentParser(
         prog="sdd-init add-spec",
         description=(
@@ -76,6 +78,12 @@ def build_add_spec_parser() -> argparse.ArgumentParser:
         "--src-dir",
         default=None,
         help="Nombre de la carpeta de código fuente referenciada en plan.md.",
+    )
+    parser.add_argument(
+        "--type",
+        dest="app_type",
+        default=DEFAULT_APP_TYPE,
+        help=f"Tipo de desarrollo para la spec ({app_type_choices_help}; por defecto: {DEFAULT_APP_TYPE}).",
     )
     add_preset_and_templates_arguments(
         parser,

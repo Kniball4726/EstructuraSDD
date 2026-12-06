@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace $pascal_name\Tests;
+
+use $pascal_name\App;
+use PHPUnit\Framework\TestCase;
+
+final class AppTest extends TestCase
+{
+    public function testGreetContainsProjectName(): void
+    {
+        $$this->assertStringContainsString('$project_name', App::greet());
+    }
+}

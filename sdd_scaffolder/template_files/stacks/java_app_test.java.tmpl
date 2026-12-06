@@ -1,0 +1,12 @@
+package com.example.$java_pkg;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class AppTest {
+    @Test
+    void greetIncludesProjectName() {
+        assertTrue(App.greet("$project_name").contains("$project_name"));
+    }
+}

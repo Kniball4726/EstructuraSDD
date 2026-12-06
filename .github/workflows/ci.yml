@@ -73,7 +73,7 @@ jobs:
               tmp_path = Path(tmp)
               subprocess.run([cli, "--version"], check=True)
               subprocess.run(
-                  [cli, "ci-demo", "--output", str(tmp_path), "--ide", "opencode,antigravity", "--preset", "python", "--git"],
+                  [cli, "ci-demo", "--output", str(tmp_path), "--ide", "opencode,antigravity", "--preset", "python"],
                   check=True,
               )
               subprocess.run(

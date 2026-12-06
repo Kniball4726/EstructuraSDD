@@ -47,3 +47,12 @@ def render_ide_template(
 ) -> str:
     """Renderiza una plantilla específica de IDE desde `template_files/ide/`."""
     return render_template(f"ide/{template_name}", context, templates_dir=templates_dir)
+
+
+def render_stack_template(
+    template_name: str,
+    context: Mapping[str, str],
+    templates_dir: Path | None = None,
+) -> str:
+    """Renderiza una plantilla de scaffolding de lenguaje desde `template_files/stacks/`."""
+    return render_template(f"stacks/{template_name}", context, templates_dir=templates_dir)

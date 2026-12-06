@@ -130,23 +130,22 @@ class TestCli(unittest.TestCase):
             self.assertTrue(spec_file.is_file())
             self.assertIn("Login OAuth", spec_file.read_text(encoding="utf-8"))
 
-    def test_cli_git_flag_initializes_repository(self) -> None:
+    def test_cli_does_not_initialize_git_by_default(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = io.StringIO()
             err = io.StringIO()
             exit_code = main(
-                argv=["mi-repo", "--output", tmp, "--git"],
+                argv=["mi-repo", "--output", tmp],
                 out_stream=out,
                 err_stream=err,
             )
 
             self.assertEqual(exit_code, 0)
-            self.assertTrue((Path(tmp) / "mi-repo" / ".git").is_dir())
-            self.assertIn("Git inicializado", out.getvalue())
+            self.assertFalse((Path(tmp) / "mi-repo" / ".git").exists())
 
     def test_interactive_mcp_prompt_when_ide_supports_mcp(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            answers = iter(["mi-mcp-app", "1", "99", "1,3", "2", "n"])
+            answers = iter(["mi-mcp-app", "1", "99", "1,3", "2", "2"])
             out = io.StringIO()
             err = io.StringIO()
 
