@@ -9,7 +9,7 @@ from .cli_banner import print_welcome_banner
 from .cli_completion import render_shell_completion
 from .cli_parsers import build_audit_parser, build_completion_parser, build_list_parser
 from .cli_presentation import format_catalog_list
-from .cli_style import CliStyler, resolve_color_enabled
+from .cli_style import CliStyler, create_cli_stylers, resolve_color_enabled
 from .doctor import audit_sdd_project, format_audit_json, format_audit_report
 from .project_discovery import InvalidProjectError
 
@@ -40,9 +40,9 @@ def run_audit_command(
 ) -> int:
     """Ejecuta `status` (informativo) o `doctor` (falla con código 1 si hay faltantes)."""
     args = build_audit_parser(command_name).parse_args(args_list)
-    no_color = force_no_color or args.no_color
-    out_style = CliStyler(resolve_color_enabled(out_stream, no_color=no_color))
-    err_style = CliStyler(resolve_color_enabled(err_stream, no_color=no_color))
+    out_style, err_style = create_cli_stylers(
+        out_stream, err_stream, no_color=force_no_color or args.no_color
+    )
 
     try:
         audit = audit_sdd_project(args.project_path)

@@ -71,6 +71,34 @@ def _materialize_ide_files(
     return tuple(created_files), tuple(skipped_files)
 
 
+def _append_missing_constitution(
+    directories: list[Path],
+    files: list[tuple[Path, str]],
+    *,
+    existing_constitution: Path | None,
+    ides: tuple[str, ...],
+    project_name: str,
+    src_dir: str,
+    preset: str,
+    templates_dir: Path | None,
+) -> None:
+    """Añade `docs/constitution.md` si el proyecto aún no tiene constitución y el IDE la requiere."""
+    if existing_constitution is not None or not includes_docs_constitution(ides):
+        return
+    directories.append(Path("docs"))
+    files.append(
+        (
+            Path("docs") / "constitution.md",
+            render_constitution_md(
+                project_name,
+                src_dir,
+                preset_name=preset,
+                templates_dir=templates_dir,
+            ),
+        )
+    )
+
+
 def add_ides_to_project(
     project_root: Path,
     ides: tuple[str, ...] | str,
@@ -93,8 +121,6 @@ def add_ides_to_project(
         if src_dir is not None
         else detect_src_dir(resolved_root)
     )
-    effective_date = created_on or date.today()
-
     existing_constitution = find_constitution_path(resolved_root)
     constitution_override = (
         existing_constitution.as_posix() if existing_constitution is not None else None
@@ -105,7 +131,7 @@ def add_ides_to_project(
         project_name=resolved_root.name,
         src_dir=effective_src_dir,
         preset_name=validated_preset,
-        created_on=effective_date,
+        created_on=created_on or date.today(),
         mcps=validated_mcps,
         templates_dir=validated_templates,
         constitution_path_override=constitution_override,
@@ -113,20 +139,16 @@ def add_ides_to_project(
 
     files_to_write = list(artifacts.files)
     directories_to_create = list(artifacts.directories)
-
-    if existing_constitution is None and includes_docs_constitution(validated_ides):
-        directories_to_create.append(Path("docs"))
-        files_to_write.append(
-            (
-                Path("docs") / "constitution.md",
-                render_constitution_md(
-                    resolved_root.name,
-                    effective_src_dir,
-                    preset_name=validated_preset,
-                    templates_dir=validated_templates,
-                ),
-            )
-        )
+    _append_missing_constitution(
+        directories_to_create,
+        files_to_write,
+        existing_constitution=existing_constitution,
+        ides=validated_ides,
+        project_name=resolved_root.name,
+        src_dir=effective_src_dir,
+        preset=validated_preset,
+        templates_dir=validated_templates,
+    )
 
     created_files, skipped_files = _materialize_ide_files(
         resolved_root=resolved_root,
@@ -135,7 +157,6 @@ def add_ides_to_project(
         overwrite=overwrite,
         dry_run=dry_run,
     )
-
     return IdeAdditionResult(
         project_root=resolved_root,
         added_ides=validated_ides,

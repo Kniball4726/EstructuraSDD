@@ -74,3 +74,16 @@ class CliStyler:
 
     def error(self, text: str) -> str:
         return self._wrap(_RED, text)
+
+
+def create_cli_stylers(
+    out_stream: TextIO,
+    err_stream: TextIO,
+    *,
+    no_color: bool = False,
+) -> tuple[CliStyler, CliStyler]:
+    """Construye el par `(out_style, err_style)` respetando TTY, `NO_COLOR` y `--no-color`."""
+    return (
+        CliStyler(resolve_color_enabled(out_stream, no_color=no_color)),
+        CliStyler(resolve_color_enabled(err_stream, no_color=no_color)),
+    )

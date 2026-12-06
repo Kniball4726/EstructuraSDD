@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from pathlib import Path
 from typing import TextIO
 
 from ._version import __version__
 from .cli_banner import print_welcome_banner
-from .cli_extension_parsers import (
+from .cli_mcp_parsers import (
     build_add_mcp_parser,
     build_remove_mcp_parser,
     build_sync_mcp_parser,
 )
 from .cli_presentation import format_dry_run_preview
 from .cli_prompts import InputFn, prompt_mcp_selection
-from .cli_style import CliStyler, resolve_color_enabled
+from .cli_style import CliStyler, create_cli_stylers
 from .ide_profiles import IDE_PROFILES
 from .mcp_catalog import MCP_CATALOG
 from .mcp_extension import add_mcps_to_project
@@ -22,16 +24,33 @@ from .project_discovery import InvalidProjectError
 from .validators import ValidationError, validate_mcps
 
 
-def _make_stylers(
+def _print_updated_mcp_files(
+    project_root: Path,
+    updated_files: Sequence[Path],
     out_stream: TextIO,
-    err_stream: TextIO,
-    *,
-    no_color: bool = False,
-) -> tuple[CliStyler, CliStyler]:
-    return (
-        CliStyler(resolve_color_enabled(out_stream, no_color=no_color)),
-        CliStyler(resolve_color_enabled(err_stream, no_color=no_color)),
+) -> None:
+    for file_path in updated_files:
+        rel_path = file_path.relative_to(project_root).as_posix()
+        print(f"  - {rel_path}", file=out_stream)
+
+
+def _emit_mcp_dry_run(
+    project_root: Path,
+    updated_files: Sequence[Path],
+    out_style: CliStyler,
+    out_stream: TextIO,
+    action_label: str,
+) -> int:
+    print(
+        format_dry_run_preview(
+            project_root,
+            updated_files,
+            out_style,
+            action_label=action_label,
+        ),
+        file=out_stream,
     )
+    return 0
 
 
 def run_add_mcp_command(
@@ -44,7 +63,7 @@ def run_add_mcp_command(
 ) -> int:
     """Ejecuta el subcomando `add-mcp` sobre un proyecto SDD existente."""
     args = build_add_mcp_parser().parse_args(args_list)
-    out_style, err_style = _make_stylers(
+    out_style, err_style = create_cli_stylers(
         out_stream, err_stream, no_color=force_no_color or args.no_color
     )
 
@@ -77,16 +96,13 @@ def run_add_mcp_command(
         return 1
 
     if args.dry_run:
-        print(
-            format_dry_run_preview(
-                result.project_root,
-                result.updated_files,
-                out_style,
-                action_label="Archivos MCP que se actualizarían",
-            ),
-            file=out_stream,
+        return _emit_mcp_dry_run(
+            result.project_root,
+            result.updated_files,
+            out_style,
+            out_stream,
+            "Archivos MCP que se actualizarían",
         )
-        return 0
 
     mcp_names = ", ".join(MCP_CATALOG[key].display_name for key in result.added_mcps)
     ide_names = ", ".join(IDE_PROFILES[key].display_name for key in result.target_ides)
@@ -97,9 +113,7 @@ def run_add_mcp_command(
         file=out_stream,
     )
     print(f"IDEs actualizados: {ide_names}", file=out_stream)
-    for file_path in result.updated_files:
-        rel_path = file_path.relative_to(result.project_root).as_posix()
-        print(f"  - {rel_path}", file=out_stream)
+    _print_updated_mcp_files(result.project_root, result.updated_files, out_stream)
     return 0
 
 
@@ -112,7 +126,7 @@ def run_remove_mcp_command(
 ) -> int:
     """Ejecuta el subcomando `remove-mcp` para quitar servidores MCP del proyecto."""
     args = build_remove_mcp_parser().parse_args(args_list)
-    out_style, err_style = _make_stylers(
+    out_style, err_style = create_cli_stylers(
         out_stream, err_stream, no_color=force_no_color or args.no_color
     )
 
@@ -128,16 +142,13 @@ def run_remove_mcp_command(
         return 1
 
     if args.dry_run:
-        print(
-            format_dry_run_preview(
-                result.project_root,
-                result.updated_files,
-                out_style,
-                action_label="Archivos MCP que se modificarían",
-            ),
-            file=out_stream,
+        return _emit_mcp_dry_run(
+            result.project_root,
+            result.updated_files,
+            out_style,
+            out_stream,
+            "Archivos MCP que se modificarían",
         )
-        return 0
 
     if not result.removed_mcps:
         print(
@@ -152,9 +163,7 @@ def run_remove_mcp_command(
         ),
         file=out_stream,
     )
-    for file_path in result.updated_files:
-        rel_path = file_path.relative_to(result.project_root).as_posix()
-        print(f"  - {rel_path}", file=out_stream)
+    _print_updated_mcp_files(result.project_root, result.updated_files, out_stream)
     return 0
 
 
@@ -167,7 +176,7 @@ def run_sync_mcp_command(
 ) -> int:
     """Ejecuta `sync-mcp` para alinear los MCPs entre todos los IDEs del proyecto."""
     args = build_sync_mcp_parser().parse_args(args_list)
-    out_style, err_style = _make_stylers(
+    out_style, err_style = create_cli_stylers(
         out_stream, err_stream, no_color=force_no_color or args.no_color
     )
 
@@ -191,18 +200,13 @@ def run_sync_mcp_command(
         return 0
 
     if args.dry_run:
-        print(
-            format_dry_run_preview(
-                result.project_root,
-                result.updated_files,
-                out_style,
-                action_label=(
-                    f"Archivos MCP que se sincronizarían ({', '.join(result.synced_mcps)})"
-                ),
-            ),
-            file=out_stream,
+        return _emit_mcp_dry_run(
+            result.project_root,
+            result.updated_files,
+            out_style,
+            out_stream,
+            f"Archivos MCP que se sincronizarían ({', '.join(result.synced_mcps)})",
         )
-        return 0
 
     mcp_names = ", ".join(MCP_CATALOG[key].display_name for key in result.synced_mcps)
     ide_names = ", ".join(IDE_PROFILES[key].display_name for key in result.target_ides)
@@ -211,7 +215,5 @@ def run_sync_mcp_command(
         file=out_stream,
     )
     print(f"IDEs alineados: {ide_names}", file=out_stream)
-    for file_path in result.updated_files:
-        rel_path = file_path.relative_to(result.project_root).as_posix()
-        print(f"  - {rel_path}", file=out_stream)
+    _print_updated_mcp_files(result.project_root, result.updated_files, out_stream)
     return 0

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 
 from .cli_style import CliStyler
-from .doctor_models import ProjectAudit
+from .doctor_models import ProjectAudit, SpecAudit
 from .ide_profiles import IDE_PROFILES
 
 
@@ -43,6 +44,33 @@ def format_audit_json(audit: ProjectAudit) -> str:
     return json.dumps(audit_to_dict(audit), indent=2, ensure_ascii=False)
 
 
+def _append_bullet_section(lines: list[str], heading: str, items: Sequence[str]) -> None:
+    if not items:
+        return
+    lines.append(f"\n{heading}")
+    for item in items:
+        lines.append(f"  - {item}")
+
+
+def _format_spec_audit_line(spec: SpecAudit) -> str:
+    missing_parts = [
+        name
+        for name, present in (
+            ("spec.md", spec.has_spec),
+            ("plan.md", spec.has_plan),
+            ("tasks.md", spec.has_tasks),
+        )
+        if not present
+    ]
+    structure_note = (
+        "completa" if not missing_parts else f"faltan: {', '.join(missing_parts)}"
+    )
+    return (
+        f"  - {spec.spec_id}: estructura {structure_note} | "
+        f"tareas: {spec.done_tasks}/{spec.total_tasks} completadas"
+    )
+
+
 def format_audit_report(audit: ProjectAudit, styler: CliStyler | None = None) -> str:
     """Formatea un reporte claro y legible para consola a partir de `ProjectAudit`."""
     style = styler or CliStyler(enabled=False)
@@ -69,44 +97,14 @@ def format_audit_report(audit: ProjectAudit, styler: CliStyler | None = None) ->
         f"Constitución: {constitution_text}",
         f"IDEs detectados: {ide_names}",
     ]
-
-    if audit.missing_items:
-        lines.append(f"\n{style.warn('Elementos faltantes:')}")
-        for item in audit.missing_items:
-            lines.append(f"  - {item}")
-
-    if audit.config_errors:
-        lines.append(f"\n{style.error('Errores de configuración:')}")
-        for err in audit.config_errors:
-            lines.append(f"  - {err}")
-
-    if audit.warnings:
-        lines.append(f"\n{style.warn('Advertencias:')}")
-        for warning in audit.warnings:
-            lines.append(f"  - {warning}")
+    _append_bullet_section(lines, style.warn("Elementos faltantes:"), audit.missing_items)
+    _append_bullet_section(lines, style.error("Errores de configuración:"), audit.config_errors)
+    _append_bullet_section(lines, style.warn("Advertencias:"), audit.warnings)
 
     lines.append(f"\nEspecificaciones ({len(audit.specs)}):")
     if not audit.specs:
         lines.append("  - No se encontraron carpetas dentro de specs/.")
     else:
-        for spec in audit.specs:
-            missing_parts = [
-                name
-                for name, present in (
-                    ("spec.md", spec.has_spec),
-                    ("plan.md", spec.has_plan),
-                    ("tasks.md", spec.has_tasks),
-                )
-                if not present
-            ]
-            structure_note = (
-                "completa"
-                if not missing_parts
-                else f"faltan: {', '.join(missing_parts)}"
-            )
-            lines.append(
-                f"  - {spec.spec_id}: estructura {structure_note} | "
-                f"tareas: {spec.done_tasks}/{spec.total_tasks} completadas"
-            )
+        lines.extend(_format_spec_audit_line(spec) for spec in audit.specs)
 
     return "\n".join(lines)

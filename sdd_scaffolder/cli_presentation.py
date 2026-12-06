@@ -10,6 +10,7 @@ from .cli_style import CliStyler
 from .ide_profiles import IDE_ORDER, IDE_PROFILES
 from .mcp_catalog import MCP_CATALOG, MCP_ORDER, MCP_SUPPORTED_IDES
 from .presets import PRESET_ORDER, PRESETS
+from .user_prefs import UserPreferences
 
 _IDE_HINTS: dict[str, str] = {
     "opencode": "OpenCode: ejecuta `/spec`, `/plan`, `/tasks` e `/implement` en tu proyecto.",
@@ -112,4 +113,35 @@ def format_dry_run_preview(
                 display = file_path.as_posix()
             lines.append(f"  = {display}")
 
+    return "\n".join(lines)
+
+
+def format_user_preferences(
+    prefs: UserPreferences,
+    config_path: Path,
+    styler: CliStyler | None = None,
+) -> str:
+    """Formatea un resumen legible de las preferencias actuales del usuario."""
+    style = styler or CliStyler(enabled=False)
+    lines = [f"{style.bold('Archivo de preferencias:')} {config_path}"]
+    if prefs.is_empty:
+        lines.append(
+            style.dim(
+                "Sin preferencias guardadas. Usa 'sdd-init config --ide ... --preset ...' para definirlas."
+            )
+        )
+        return "\n".join(lines)
+
+    if prefs.ides is not None:
+        lines.append(f"  - ides: {', '.join(prefs.ides)}")
+    if prefs.mcps is not None:
+        lines.append(f"  - mcps: {', '.join(prefs.mcps) if prefs.mcps else 'none'}")
+    if prefs.app_type is not None:
+        lines.append(f"  - app_type: {prefs.app_type}")
+    if prefs.preset is not None:
+        lines.append(f"  - preset: {prefs.preset}")
+    if prefs.src_dir is not None:
+        lines.append(f"  - src_dir: {prefs.src_dir}")
+    if prefs.output_dir is not None:
+        lines.append(f"  - output_dir: {prefs.output_dir}")
     return "\n".join(lines)

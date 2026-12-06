@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 
-from .mcp_catalog import MCP_ORDER, MCP_SUPPORTED_IDES
+from .mcp_catalog import MCP_ORDER
 from .mcp_extension import add_mcps_to_project
 from .mcp_ops import (
     extract_catalog_mcps_from_grok_toml,
@@ -15,18 +13,9 @@ from .mcp_ops import (
     remove_mcps_from_grok_toml,
     remove_mcps_from_json,
 )
-from .project_discovery import InvalidProjectError, detect_ides, resolve_existing_sdd_project
-from .validators import ValidationError, validate_ides
-
-_IDE_MCP_SPECS: Mapping[str, tuple[Path, str | None]] = MappingProxyType(
-    {
-        "opencode": (Path("opencode.json"), "mcp"),
-        "claude-code": (Path(".mcp.json"), "mcpServers"),
-        "cursor": (Path(".cursor") / "mcp.json", "mcpServers"),
-        "vscode-copilot": (Path(".vscode") / "mcp.json", "servers"),
-        "grok": (Path(".grok") / "config.toml", None),
-    }
-)
+from .mcp_targets import MCP_IDE_TARGETS, resolve_mcp_target_ides
+from .project_discovery import resolve_existing_sdd_project
+from .validators import ValidationError
 
 
 @dataclass(frozen=True)
@@ -81,26 +70,51 @@ def _parse_removal_keys(raw: tuple[str, ...] | str) -> tuple[str, ...]:
     return tuple(keys)
 
 
-def _resolve_target_ides(
-    project_root: Path,
-    ides: tuple[str, ...] | str | None,
-) -> tuple[str, ...]:
-    if ides is not None:
-        selected = validate_ides(ides)
-        supported = tuple(ide for ide in selected if ide in MCP_SUPPORTED_IDES)
-        if not supported:
-            raise ValidationError(
-                "Ninguno de los IDEs indicados gestiona configuración MCP a nivel de proyecto."
-            )
-        return supported
+def _apply_removal_to_ide_file(
+    resolved_root: Path,
+    ide_key: str,
+    keys: tuple[str, ...],
+    *,
+    dry_run: bool,
+) -> tuple[Path | None, tuple[str, ...]]:
+    """Elimina `keys` del archivo MCP de un IDE y devuelve `(archivo_modificado, eliminados)`."""
+    spec = MCP_IDE_TARGETS[ide_key]
+    target = resolved_root / spec.rel_path
+    if not target.is_file():
+        return None, ()
 
-    detected = detect_ides(project_root)
-    supported = tuple(ide for ide in detected if ide in MCP_SUPPORTED_IDES)
-    if not supported:
-        raise InvalidProjectError(
-            "No se detectó ningún IDE compatible con configuración MCP en este proyecto."
+    existing = target.read_text(encoding="utf-8")
+    if spec.json_section is not None:
+        updated_content, removed = remove_mcps_from_json(
+            existing,
+            keys,
+            section_key=spec.json_section,
+            label=spec.rel_path.as_posix(),
         )
-    return supported
+    else:
+        updated_content, removed = remove_mcps_from_grok_toml(existing, keys)
+
+    if not removed:
+        return None, ()
+    if not dry_run:
+        target.write_text(updated_content, encoding="utf-8")
+    return target, removed
+
+
+def _discover_mcps_for_ide(resolved_root: Path, ide_key: str) -> tuple[str, ...]:
+    """Extrae las claves de MCP del catálogo presentes en el archivo nativo de `ide_key`."""
+    spec = MCP_IDE_TARGETS[ide_key]
+    target = resolved_root / spec.rel_path
+    if not target.is_file():
+        return ()
+    content = target.read_text(encoding="utf-8")
+    if spec.json_section is not None:
+        return extract_catalog_mcps_from_json(
+            content,
+            section_key=spec.json_section,
+            label=spec.rel_path.as_posix(),
+        )
+    return extract_catalog_mcps_from_grok_toml(content)
 
 
 def remove_mcps_from_project(
@@ -113,32 +127,17 @@ def remove_mcps_from_project(
     """Elimina uno o más servidores MCP de las configuraciones nativas de los IDEs."""
     resolved_root = resolve_existing_sdd_project(project_root)
     keys = _parse_removal_keys(mcps)
-    target_ides = _resolve_target_ides(resolved_root, ides)
+    target_ides = resolve_mcp_target_ides(resolved_root, ides)
 
     updated_files: list[Path] = []
     removed_union: list[str] = []
-
     try:
         for ide_key in target_ides:
-            rel_path, json_section = _IDE_MCP_SPECS[ide_key]
-            target = resolved_root / rel_path
-            if not target.is_file():
-                continue
-            existing = target.read_text(encoding="utf-8")
-            if json_section is not None:
-                updated_content, removed = remove_mcps_from_json(
-                    existing,
-                    keys,
-                    section_key=json_section,
-                    label=rel_path.as_posix(),
-                )
-            else:
-                updated_content, removed = remove_mcps_from_grok_toml(existing, keys)
-
-            if removed:
-                if not dry_run:
-                    target.write_text(updated_content, encoding="utf-8")
-                updated_files.append(target)
+            changed_path, removed = _apply_removal_to_ide_file(
+                resolved_root, ide_key, keys, dry_run=dry_run
+            )
+            if changed_path is not None:
+                updated_files.append(changed_path)
                 for key in removed:
                     if key not in removed_union:
                         removed_union.append(key)
@@ -161,26 +160,12 @@ def sync_mcps_across_ides(
 ) -> McpSyncResult:
     """Recopila la unión de MCPs activos en todos los IDEs del proyecto y los sincroniza."""
     resolved_root = resolve_existing_sdd_project(project_root)
-    target_ides = _resolve_target_ides(resolved_root, ides)
+    target_ides = resolve_mcp_target_ides(resolved_root, ides)
 
-    discovered: list[str] = []
+    discovered: set[str] = set()
     try:
         for ide_key in target_ides:
-            rel_path, json_section = _IDE_MCP_SPECS[ide_key]
-            target = resolved_root / rel_path
-            if not target.is_file():
-                continue
-            content = target.read_text(encoding="utf-8")
-            found = (
-                extract_catalog_mcps_from_json(
-                    content, section_key=json_section, label=rel_path.as_posix()
-                )
-                if json_section is not None
-                else extract_catalog_mcps_from_grok_toml(content)
-            )
-            for key in found:
-                if key not in discovered:
-                    discovered.append(key)
+            discovered.update(_discover_mcps_for_ide(resolved_root, ide_key))
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 

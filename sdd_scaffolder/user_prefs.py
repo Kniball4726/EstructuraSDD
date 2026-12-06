@@ -8,7 +8,6 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from .cli_style import CliStyler
 from .validators import (
     ValidationError,
     validate_app_type,
@@ -64,25 +63,19 @@ def _parse_str_list_or_str(value: object, field_name: str) -> str:
     )
 
 
-def load_user_preferences(config_path: Path | None = None) -> UserPreferences:
-    """Carga y valida las preferencias desde `~/.sdd-init.toml` si el archivo existe."""
-    target = config_path or default_user_config_path()
-    if not target.is_file():
-        return UserPreferences()
-
-    try:
-        raw_data = tomllib.loads(target.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+def _parse_output_dir_entry(section: dict[str, object]) -> Path | None:
+    if "output_dir" not in section:
+        return None
+    raw_output = section["output_dir"]
+    if not isinstance(raw_output, str):
         raise ValidationError(
-            f"No se pudo leer la configuración de usuario '{target}': {exc}"
-        ) from exc
-
-    section = raw_data.get("defaults", raw_data)
-    if not isinstance(section, dict):
-        raise ValidationError(
-            f"La sección '[defaults]' en '{target}' debe ser una tabla TOML válida."
+            "La clave 'output_dir' en la configuración debe ser una ruta de texto."
         )
+    return validate_output_dir(raw_output)
 
+
+def _parse_preferences_section(section: dict[str, object]) -> UserPreferences:
+    """Valida las claves de la sección `[defaults]` y construye `UserPreferences`."""
     ides = (
         validate_ides(_parse_str_list_or_str(section["ides"], "ides"))
         if "ides" in section
@@ -102,23 +95,35 @@ def load_user_preferences(config_path: Path | None = None) -> UserPreferences:
         if "src_dir" in section
         else None
     )
-    output_dir: Path | None = None
-    if "output_dir" in section:
-        raw_output = section["output_dir"]
-        if not isinstance(raw_output, str):
-            raise ValidationError(
-                "La clave 'output_dir' en la configuración debe ser una ruta de texto."
-            )
-        output_dir = validate_output_dir(raw_output)
-
     return UserPreferences(
         ides=ides,
         mcps=mcps,
         app_type=app_type,
         preset=preset,
         src_dir=src_dir,
-        output_dir=output_dir,
+        output_dir=_parse_output_dir_entry(section),
     )
+
+
+def load_user_preferences(config_path: Path | None = None) -> UserPreferences:
+    """Carga y valida las preferencias desde `~/.sdd-init.toml` si el archivo existe."""
+    target = config_path or default_user_config_path()
+    if not target.is_file():
+        return UserPreferences()
+
+    try:
+        raw_data = tomllib.loads(target.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValidationError(
+            f"No se pudo leer la configuración de usuario '{target}': {exc}"
+        ) from exc
+
+    section = raw_data.get("defaults", raw_data)
+    if not isinstance(section, dict):
+        raise ValidationError(
+            f"La sección '[defaults]' en '{target}' debe ser una tabla TOML válida."
+        )
+    return _parse_preferences_section(section)
 
 
 def save_user_preferences(
@@ -160,34 +165,3 @@ def reset_user_preferences(config_path: Path | None = None) -> bool:
         target.unlink()
         return True
     return False
-
-
-def format_user_preferences(
-    prefs: UserPreferences,
-    config_path: Path,
-    styler: CliStyler | None = None,
-) -> str:
-    """Formatea un resumen legible de las preferencias actuales del usuario."""
-    style = styler or CliStyler(enabled=False)
-    lines = [f"{style.bold('Archivo de preferencias:')} {config_path}"]
-    if prefs.is_empty:
-        lines.append(
-            style.dim(
-                "Sin preferencias guardadas. Usa 'sdd-init config --ide ... --preset ...' para definirlas."
-            )
-        )
-        return "\n".join(lines)
-
-    if prefs.ides is not None:
-        lines.append(f"  - ides: {', '.join(prefs.ides)}")
-    if prefs.mcps is not None:
-        lines.append(f"  - mcps: {', '.join(prefs.mcps) if prefs.mcps else 'none'}")
-    if prefs.app_type is not None:
-        lines.append(f"  - app_type: {prefs.app_type}")
-    if prefs.preset is not None:
-        lines.append(f"  - preset: {prefs.preset}")
-    if prefs.src_dir is not None:
-        lines.append(f"  - src_dir: {prefs.src_dir}")
-    if prefs.output_dir is not None:
-        lines.append(f"  - output_dir: {prefs.output_dir}")
-    return "\n".join(lines)

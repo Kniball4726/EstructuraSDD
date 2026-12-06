@@ -9,8 +9,8 @@ from .cli_banner import print_welcome_banner
 from .cli_extension_parsers import build_add_ide_parser, build_add_spec_parser
 from .cli_presentation import format_dry_run_preview
 from .cli_prompts import InputFn, prompt_ide_selection
-from .cli_style import CliStyler, resolve_color_enabled
-from .ide_extension import add_ides_to_project
+from .cli_style import CliStyler, create_cli_stylers
+from .ide_extension import IdeAdditionResult, add_ides_to_project
 from .ide_profiles import IDE_PROFILES
 from .mcp_catalog import DEFAULT_MCPS
 from .project_discovery import InvalidProjectError
@@ -19,16 +19,40 @@ from .tree_formatter import format_directory_tree
 from .validators import ValidationError, validate_ides, validate_mcps
 
 
-def _make_stylers(
-    out_stream: TextIO,
-    err_stream: TextIO,
+def _print_add_ide_result(
+    result: IdeAdditionResult,
     *,
-    no_color: bool = False,
-) -> tuple[CliStyler, CliStyler]:
-    return (
-        CliStyler(resolve_color_enabled(out_stream, no_color=no_color)),
-        CliStyler(resolve_color_enabled(err_stream, no_color=no_color)),
+    dry_run: bool,
+    out_stream: TextIO,
+    out_style: CliStyler,
+) -> None:
+    """Imprime la vista previa `--dry-run` o el resumen final de `add-ide`."""
+    if dry_run:
+        print(
+            format_dry_run_preview(
+                result.project_root,
+                result.created_files,
+                out_style,
+                skipped_files=result.skipped_files,
+            ),
+            file=out_stream,
+        )
+        return
+
+    ide_names = ", ".join(IDE_PROFILES[key].display_name for key in result.added_ides)
+    print(
+        out_style.success(f"\nIDEs agregados en {result.project_root}: {ide_names}"),
+        file=out_stream,
     )
+    print(f"Archivos creados/actualizados: {len(result.created_files)}", file=out_stream)
+    if result.skipped_files:
+        print(
+            out_style.warn(
+                "Archivos existentes conservados (usa --force para sobrescribir): "
+                f"{len(result.skipped_files)}"
+            ),
+            file=out_stream,
+        )
 
 
 def run_add_spec_command(
@@ -40,7 +64,7 @@ def run_add_spec_command(
 ) -> int:
     """Ejecuta el subcomando `add-spec` sobre un proyecto SDD existente."""
     args = build_add_spec_parser().parse_args(args_list)
-    out_style, err_style = _make_stylers(
+    out_style, err_style = create_cli_stylers(
         out_stream, err_stream, no_color=force_no_color or args.no_color
     )
 
@@ -83,7 +107,7 @@ def run_add_ide_command(
 ) -> int:
     """Ejecuta el subcomando `add-ide` sobre un proyecto SDD existente."""
     args = build_add_ide_parser().parse_args(args_list)
-    out_style, err_style = _make_stylers(
+    out_style, err_style = create_cli_stylers(
         out_stream, err_stream, no_color=force_no_color or args.no_color
     )
 
@@ -120,30 +144,7 @@ def run_add_ide_command(
         print(err_style.error(f"Error: {exc}"), file=err_stream)
         return 1
 
-    if args.dry_run:
-        print(
-            format_dry_run_preview(
-                result.project_root,
-                result.created_files,
-                out_style,
-                skipped_files=result.skipped_files,
-            ),
-            file=out_stream,
-        )
-        return 0
-
-    ide_names = ", ".join(IDE_PROFILES[key].display_name for key in result.added_ides)
-    print(
-        out_style.success(f"\nIDEs agregados en {result.project_root}: {ide_names}"),
-        file=out_stream,
+    _print_add_ide_result(
+        result, dry_run=args.dry_run, out_stream=out_stream, out_style=out_style
     )
-    print(f"Archivos creados/actualizados: {len(result.created_files)}", file=out_stream)
-    if result.skipped_files:
-        print(
-            out_style.warn(
-                f"Archivos existentes conservados (usa --force para sobrescribir): "
-                f"{len(result.skipped_files)}"
-            ),
-            file=out_stream,
-        )
     return 0

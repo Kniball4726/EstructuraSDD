@@ -6,15 +6,15 @@ import argparse
 from typing import TextIO
 
 from .app_types import APP_TYPE_ORDER
-from .cli_extension_parsers import add_no_color_argument
-from .cli_style import CliStyler, resolve_color_enabled
+from .cli_parser_helpers import add_no_color_argument
+from .cli_presentation import format_user_preferences
+from .cli_style import create_cli_stylers
 from .ide_profiles import IDE_ORDER
 from .mcp_catalog import MCP_ORDER
 from .presets import PRESET_ORDER
 from .user_prefs import (
     UserPreferences,
     default_user_config_path,
-    format_user_preferences,
     load_user_preferences,
     reset_user_preferences,
     save_user_preferences,
@@ -81,6 +81,49 @@ def build_config_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _build_updated_preferences(
+    existing: UserPreferences,
+    args: argparse.Namespace,
+) -> UserPreferences | None:
+    """Construye unas preferencias actualizadas si el usuario indicó algún flag de cambio."""
+    has_updates = any(
+        value is not None
+        for value in (
+            args.ide,
+            args.mcp,
+            args.app_type,
+            args.preset,
+            args.src_dir,
+            args.output_dir,
+        )
+    )
+    if not has_updates:
+        return None
+
+    return UserPreferences(
+        ides=validate_ides(args.ide) if args.ide is not None else existing.ides,
+        mcps=validate_mcps(args.mcp) if args.mcp is not None else existing.mcps,
+        app_type=(
+            validate_app_type(args.app_type)
+            if args.app_type is not None
+            else existing.app_type
+        ),
+        preset=(
+            validate_preset_name(args.preset) if args.preset is not None else existing.preset
+        ),
+        src_dir=(
+            validate_directory_name(args.src_dir, field_label="carpeta de código")
+            if args.src_dir is not None
+            else existing.src_dir
+        ),
+        output_dir=(
+            validate_output_dir(args.output_dir).resolve()
+            if args.output_dir is not None
+            else existing.output_dir
+        ),
+    )
+
+
 def run_config_command(
     args_list: list[str],
     out_stream: TextIO,
@@ -90,66 +133,27 @@ def run_config_command(
 ) -> int:
     """Muestra, actualiza o restablece las preferencias en `~/.sdd-init.toml`."""
     args = build_config_parser().parse_args(args_list)
-    no_color = force_no_color or args.no_color
-    out_style = CliStyler(resolve_color_enabled(out_stream, no_color=no_color))
-    err_style = CliStyler(resolve_color_enabled(err_stream, no_color=no_color))
+    out_style, err_style = create_cli_stylers(
+        out_stream, err_stream, no_color=force_no_color or args.no_color
+    )
     config_path = default_user_config_path()
 
     try:
         if args.reset:
             removed = reset_user_preferences(config_path)
-            if removed:
-                print(
-                    out_style.success(f"Preferencias eliminadas: {config_path}"),
-                    file=out_stream,
-                )
-            else:
-                print(
-                    out_style.dim(f"No existía archivo de preferencias en: {config_path}"),
-                    file=out_stream,
-                )
+            message = (
+                out_style.success(f"Preferencias eliminadas: {config_path}")
+                if removed
+                else out_style.dim(f"No existía archivo de preferencias en: {config_path}")
+            )
+            print(message, file=out_stream)
             return 0
 
         existing = load_user_preferences(config_path)
-        has_updates = any(
-            value is not None
-            for value in (
-                args.ide,
-                args.mcp,
-                args.app_type,
-                args.preset,
-                args.src_dir,
-                args.output_dir,
-            )
-        )
-        if not has_updates:
+        updated = _build_updated_preferences(existing, args)
+        if updated is None:
             print(format_user_preferences(existing, config_path, out_style), file=out_stream)
             return 0
-
-        updated = UserPreferences(
-            ides=validate_ides(args.ide) if args.ide is not None else existing.ides,
-            mcps=validate_mcps(args.mcp) if args.mcp is not None else existing.mcps,
-            app_type=(
-                validate_app_type(args.app_type)
-                if args.app_type is not None
-                else existing.app_type
-            ),
-            preset=(
-                validate_preset_name(args.preset)
-                if args.preset is not None
-                else existing.preset
-            ),
-            src_dir=(
-                validate_directory_name(args.src_dir, field_label="carpeta de código")
-                if args.src_dir is not None
-                else existing.src_dir
-            ),
-            output_dir=(
-                validate_output_dir(args.output_dir).resolve()
-                if args.output_dir is not None
-                else existing.output_dir
-            ),
-        )
         saved_path = save_user_preferences(updated, config_path)
     except (ValidationError, OSError) as exc:
         print(err_style.error(f"Error: {exc}"), file=err_stream)

@@ -279,8 +279,8 @@ git push origin master v1.2.0
 - **Dominio y catálogos:** `config.py`, `app_types.py`, `presets.py`, `ide_profiles.py`, `mcp_catalog.py`, `validators.py`, `suggestions.py`
 - **Plantillas y renderizado:** `template_loader.py`, `templates.py`, `spec_templates.py`, `mcp_renderers.py`, `mcp_merger.py`
 - **Constructores por IDE y Stack:** `builders/` (`context.py`, `prompts.py`, `agent_clis.py`, `editor_suites.py`), `ide_builders.py`, `stack_builders/` (`context.py`, `scripting_stacks.py`, `compiled_stacks.py`), `blueprint.py`
-- **Servicios de proyecto:** `project_discovery.py`, `generator.py`, `specs.py`, `doctor.py`, `doctor_models.py`, `doctor_checks.py`, `doctor_report.py`, `ide_extension.py`, `mcp_extension.py`, `mcp_ops.py`, `mcp_sync.py`, `user_prefs.py`, `git_ops.py`
-- **Capa CLI y presentación:** `cli.py`, `cli_parsers.py`, `cli_extension_parsers.py`, `cli_init_command.py`, `cli_extension_commands.py`, `cli_mcp_commands.py`, `cli_inspect_commands.py`, `cli_config_command.py`, `cli_completion.py`, `cli_prompts.py`, `cli_banner.py`, `cli_presentation.py`, `cli_style.py`, `tree_formatter.py`
+- **Servicios de proyecto:** `project_discovery.py`, `generator.py`, `specs.py`, `doctor.py`, `doctor_models.py`, `doctor_checks.py`, `doctor_report.py`, `ide_extension.py`, `mcp_targets.py`, `mcp_extension.py`, `mcp_ops.py`, `mcp_sync.py`, `user_prefs.py`, `git_ops.py`
+- **Capa CLI y presentación:** `cli.py`, `cli_parser_helpers.py`, `cli_parsers.py`, `cli_extension_parsers.py`, `cli_mcp_parsers.py`, `cli_init_resolver.py`, `cli_init_command.py`, `cli_extension_commands.py`, `cli_mcp_commands.py`, `cli_inspect_commands.py`, `cli_config_command.py`, `cli_completion.py`, `cli_prompts.py`, `cli_banner.py`, `cli_presentation.py`, `cli_style.py`, `tree_formatter.py`
 
 ### Entorno local
 
