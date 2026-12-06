@@ -144,6 +144,82 @@ class TestV14Features(unittest.TestCase):
                 )
                 self.assertFalse(cfg_file.exists())
 
+    def test_user_preferences_output_dir_in_interactive_and_non_interactive_init(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg_file = tmp_path / "output-prefs.toml"
+            saved_dir = (tmp_path / "workspace-proyectos").resolve()
+            override_dir = tmp_path / "otro-destino"
+            blocker_file = tmp_path / "no-soy-carpeta.txt"
+            blocker_file.write_text("x", encoding="utf-8")
+
+            with patch.dict(os.environ, {USER_CONFIG_ENV_VAR: str(cfg_file)}, clear=False):
+                # Guardar carpeta destino inválida falla con código 1
+                err_bad = io.StringIO()
+                self.assertEqual(
+                    main(
+                        argv=["config", "--output", str(blocker_file)],
+                        out_stream=io.StringIO(),
+                        err_stream=err_bad,
+                    ),
+                    1,
+                )
+                self.assertIn("apunta a un archivo existente", err_bad.getvalue())
+
+                # Guardar carpeta destino válida en ~/.sdd-init.toml
+                out_cfg = io.StringIO()
+                self.assertEqual(
+                    main(
+                        argv=["config", "--output", str(saved_dir), "--ide", "antigravity"],
+                        out_stream=out_cfg,
+                        err_stream=io.StringIO(),
+                    ),
+                    0,
+                )
+                self.assertIn(f"output_dir: {saved_dir}", out_cfg.getvalue())
+
+                # init no interactivo sin --output usa la carpeta guardada
+                self.assertEqual(
+                    main(
+                        argv=["direct-saved-app"],
+                        out_stream=io.StringIO(),
+                        err_stream=io.StringIO(),
+                    ),
+                    0,
+                )
+                self.assertTrue((saved_dir / "direct-saved-app" / "GEMINI.md").is_file())
+
+                # init no interactivo con --output explícito sobrescribe la preferencia
+                self.assertEqual(
+                    main(
+                        argv=["override-app", "--output", str(override_dir)],
+                        out_stream=io.StringIO(),
+                        err_stream=io.StringIO(),
+                    ),
+                    0,
+                )
+                self.assertTrue((override_dir / "override-app" / "GEMINI.md").is_file())
+
+                # init interactivo sin --output ofrece la carpeta guardada al pulsar Enter
+                seen_prompts: list[str] = []
+                answers = iter(["interactive-saved-app", "", "", "", "", ""])
+
+                def _capture(prompt: str) -> str:
+                    seen_prompts.append(prompt)
+                    return next(answers)
+
+                self.assertEqual(
+                    main(
+                        argv=[],
+                        input_fn=_capture,
+                        out_stream=io.StringIO(),
+                        err_stream=io.StringIO(),
+                    ),
+                    0,
+                )
+                self.assertTrue(any(str(saved_dir) in p for p in seen_prompts))
+                self.assertTrue((saved_dir / "interactive-saved-app" / "GEMINI.md").is_file())
+
     def test_remove_mcp_and_sync_mcp_across_all_supported_ides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = create_sdd_project(

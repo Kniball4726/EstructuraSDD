@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 
 from ._version import __version__
 from .app_types import APP_TYPE_ORDER, DEFAULT_APP_TYPE
@@ -81,9 +80,12 @@ def build_init_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-o",
         "--output",
-        type=Path,
-        default=Path.cwd(),
-        help="Directorio padre donde se creará la carpeta del proyecto (por defecto: directorio actual).",
+        default=None,
+        help=(
+            "Directorio padre donde se creará la carpeta del proyecto "
+            "(en modo interactivo se pregunta si se omite; por defecto: "
+            "preferencia guardada o directorio actual)."
+        ),
     )
     parser.add_argument(
         "--ide",

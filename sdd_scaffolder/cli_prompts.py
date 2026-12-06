@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import TextIO
 
 from .app_types import APP_TYPE_ORDER, APP_TYPES, parse_app_type_selection
@@ -11,7 +12,13 @@ from .cli_style import CliStyler
 from .ide_profiles import IDE_ORDER, IDE_PROFILES
 from .mcp_catalog import MCP_CATALOG, MCP_ORDER
 from .presets import PRESET_ORDER, PRESETS, parse_preset_selection
-from .validators import ValidationError, validate_ides, validate_mcps, validate_project_name
+from .validators import (
+    ValidationError,
+    validate_ides,
+    validate_mcps,
+    validate_output_dir,
+    validate_project_name,
+)
 
 InputFn = Callable[[str], str]
 
@@ -27,6 +34,32 @@ def prompt_project_name(
         raw_name = input_fn("Nombre del proyecto: ")
         try:
             return validate_project_name(raw_name)
+        except ValidationError as exc:
+            print(style.error(f"Error: {exc}"), file=err_stream)
+
+
+def prompt_output_dir(
+    input_fn: InputFn = input,
+    out_stream: TextIO = sys.stdout,
+    err_stream: TextIO = sys.stderr,
+    styler: CliStyler | None = None,
+    default_dir: Path | None = None,
+) -> Path:
+    """Solicita la carpeta destino donde se creará el proyecto (Enter = valor por defecto)."""
+    style = styler or CliStyler(enabled=False)
+    effective_default = default_dir if default_dir is not None else Path.cwd()
+    print(
+        style.bold("\n¿Dónde deseas crear el proyecto?")
+        + style.dim(" (escribe una ruta, arrastra una carpeta o pulsa Enter)"),
+        file=out_stream,
+    )
+    prompt_text = f"Carpeta destino (Enter = {effective_default}): "
+    while True:
+        raw_path = input_fn(prompt_text)
+        if not raw_path.strip():
+            return effective_default
+        try:
+            return validate_output_dir(raw_path)
         except ValidationError as exc:
             print(style.error(f"Error: {exc}"), file=err_stream)
 

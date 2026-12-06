@@ -15,6 +15,7 @@ from .validators import (
     validate_directory_name,
     validate_ides,
     validate_mcps,
+    validate_output_dir,
     validate_preset_name,
 )
 
@@ -31,6 +32,7 @@ class UserPreferences:
     app_type: str | None = None
     preset: str | None = None
     src_dir: str | None = None
+    output_dir: Path | None = None
 
     @property
     def is_empty(self) -> bool:
@@ -40,6 +42,7 @@ class UserPreferences:
             and self.app_type is None
             and self.preset is None
             and self.src_dir is None
+            and self.output_dir is None
         )
 
 
@@ -99,6 +102,14 @@ def load_user_preferences(config_path: Path | None = None) -> UserPreferences:
         if "src_dir" in section
         else None
     )
+    output_dir: Path | None = None
+    if "output_dir" in section:
+        raw_output = section["output_dir"]
+        if not isinstance(raw_output, str):
+            raise ValidationError(
+                "La clave 'output_dir' en la configuración debe ser una ruta de texto."
+            )
+        output_dir = validate_output_dir(raw_output)
 
     return UserPreferences(
         ides=ides,
@@ -106,6 +117,7 @@ def load_user_preferences(config_path: Path | None = None) -> UserPreferences:
         app_type=app_type,
         preset=preset,
         src_dir=src_dir,
+        output_dir=output_dir,
     )
 
 
@@ -132,6 +144,9 @@ def save_user_preferences(
     if prefs.src_dir is not None:
         validated_src = validate_directory_name(prefs.src_dir, field_label="carpeta de código")
         lines.append(f"src_dir = {json.dumps(validated_src)}")
+    if prefs.output_dir is not None:
+        validated_output = validate_output_dir(prefs.output_dir)
+        lines.append(f"output_dir = {json.dumps(str(validated_output))}")
 
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -173,4 +188,6 @@ def format_user_preferences(
         lines.append(f"  - preset: {prefs.preset}")
     if prefs.src_dir is not None:
         lines.append(f"  - src_dir: {prefs.src_dir}")
+    if prefs.output_dir is not None:
+        lines.append(f"  - output_dir: {prefs.output_dir}")
     return "\n".join(lines)

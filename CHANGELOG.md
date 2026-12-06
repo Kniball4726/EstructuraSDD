@@ -4,6 +4,12 @@ Todos los cambios relevantes de **sdd-scaffolder (`sdd-init`)** se documentan en
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.4.2] - 2026-12-05
+
+### Agregado
+- **Selección interactiva de carpeta destino:** al ejecutar `sdd-init` en modo interactivo sin `--output`, el asistente ahora pregunta dónde crear el proyecto (`Enter` usa la carpeta por defecto, admite rutas relativas, `~` y rutas entrecomilladas al arrastrar una carpeta a la terminal).
+- **Preferencia `output_dir` en `~/.sdd-init.toml`:** nuevo flag `-o` / `--output` en `sdd-init config` para fijar una carpeta destino por defecto reutilizada tanto en modo interactivo como no interactivo.
+
 ## [1.4.1] - 2026-12-05
 
 ### Agregado

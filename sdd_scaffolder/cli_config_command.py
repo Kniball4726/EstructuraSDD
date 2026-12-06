@@ -25,6 +25,7 @@ from .validators import (
     validate_directory_name,
     validate_ides,
     validate_mcps,
+    validate_output_dir,
     validate_preset_name,
 )
 
@@ -63,6 +64,13 @@ def build_config_parser() -> argparse.ArgumentParser:
         "--src-dir",
         default=None,
         help="Carpeta de código fuente por defecto (ej. src o app).",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        dest="output_dir",
+        default=None,
+        help="Carpeta padre por defecto donde se crearán los nuevos proyectos.",
     )
     parser.add_argument(
         "--reset",
@@ -105,7 +113,14 @@ def run_config_command(
         existing = load_user_preferences(config_path)
         has_updates = any(
             value is not None
-            for value in (args.ide, args.mcp, args.app_type, args.preset, args.src_dir)
+            for value in (
+                args.ide,
+                args.mcp,
+                args.app_type,
+                args.preset,
+                args.src_dir,
+                args.output_dir,
+            )
         )
         if not has_updates:
             print(format_user_preferences(existing, config_path, out_style), file=out_stream)
@@ -128,6 +143,11 @@ def run_config_command(
                 validate_directory_name(args.src_dir, field_label="carpeta de código")
                 if args.src_dir is not None
                 else existing.src_dir
+            ),
+            output_dir=(
+                validate_output_dir(args.output_dir).resolve()
+                if args.output_dir is not None
+                else existing.output_dir
             ),
         )
         saved_path = save_user_preferences(updated, config_path)

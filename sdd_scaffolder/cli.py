@@ -38,6 +38,7 @@ from .cli_prompts import (
     prompt_exit_pause,
     prompt_ide_selection,
     prompt_mcp_selection,
+    prompt_output_dir,
     prompt_preset_selection,
     prompt_project_name,
 )
@@ -77,6 +78,7 @@ __all__ = [
     "prompt_exit_pause",
     "prompt_ide_selection",
     "prompt_mcp_selection",
+    "prompt_output_dir",
     "prompt_preset_selection",
     "prompt_project_name",
 ]

@@ -14,6 +14,8 @@ from sdd_scaffolder import __version__
 from sdd_scaffolder.cli import main
 from sdd_scaffolder.cli_banner import render_welcome_banner
 from sdd_scaffolder.cli_style import CliStyler, resolve_color_enabled
+from sdd_scaffolder.user_prefs import USER_CONFIG_ENV_VAR
+from sdd_scaffolder.validators import ValidationError, validate_output_dir
 
 
 class _FakeTty(io.StringIO):
@@ -270,6 +272,67 @@ class TestCliUx(unittest.TestCase):
             )
             self.assertEqual(code_direct, 0)
             self.assertEqual(non_interactive_prompts, [])
+
+    def test_interactive_output_dir_prompt_supports_quoted_paths_reprompt_and_enter_default(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cfg_file = tmp_path / "no-prefs.toml"
+            existing_file = tmp_path / "archivo.txt"
+            existing_file.write_text("bloquea", encoding="utf-8")
+            custom_dest = tmp_path / "mis proyectos"
+            default_cwd = tmp_path / "cwd-default"
+            default_cwd.mkdir()
+
+            with patch.dict(os.environ, {USER_CONFIG_ENV_VAR: str(cfg_file)}, clear=False):
+                # Caso 1: ruta inválida (archivo existente) -> reprompt -> ruta entrecomillada
+                answers = iter(["quoted-app", str(existing_file), f'"{custom_dest}"', "2", "1", "1", ""])
+                err = io.StringIO()
+                code = main(
+                    argv=[],
+                    input_fn=lambda _p: next(answers),
+                    out_stream=io.StringIO(),
+                    err_stream=err,
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("apunta a un archivo existente", err.getvalue())
+                self.assertTrue((custom_dest / "quoted-app" / "GEMINI.md").is_file())
+
+                # Caso 2: pulsar Enter usa Path.cwd() cuando no hay preferencia guardada
+                seen_prompts: list[str] = []
+                answers_default = iter(["cwd-app", "", "2", "1", "1", ""])
+
+                def _capture(prompt: str) -> str:
+                    seen_prompts.append(prompt)
+                    return next(answers_default)
+
+                with patch("pathlib.Path.cwd", return_value=default_cwd):
+                    code_default = main(
+                        argv=[],
+                        input_fn=_capture,
+                        out_stream=io.StringIO(),
+                        err_stream=io.StringIO(),
+                    )
+                self.assertEqual(code_default, 0)
+                self.assertTrue(any(str(default_cwd) in p for p in seen_prompts))
+                self.assertTrue((default_cwd / "cwd-app" / "GEMINI.md").is_file())
+
+    def test_validate_output_dir_strips_quotes_expands_home_and_rejects_empty_or_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            target = tmp_path / "con espacios"
+            self.assertEqual(validate_output_dir(f'"{target}"'), target)
+            self.assertEqual(validate_output_dir(f"'{target}'"), target)
+            self.assertEqual(validate_output_dir("~/demo-sdd"), Path.home() / "demo-sdd")
+
+            with self.assertRaises(ValidationError):
+                validate_output_dir('""')
+
+            blocker = tmp_path / "file.txt"
+            blocker.write_text("x", encoding="utf-8")
+            with self.assertRaises(ValidationError):
+                validate_output_dir(str(blocker))
 
 
 if __name__ == "__main__":

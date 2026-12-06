@@ -124,6 +124,32 @@ def validate_templates_dir(templates_dir: Path | None) -> Path | None:
     return templates_dir
 
 
+def validate_output_dir(raw_path: str | Path) -> Path:
+    """Normaliza y valida la carpeta destino del proyecto (admite `~` y rutas entrecomilladas)."""
+    cleaned = str(raw_path).strip()
+    if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {'"', "'"}:
+        cleaned = cleaned[1:-1].strip()
+
+    if not cleaned:
+        raise ValidationError("La carpeta destino no puede estar vacía.")
+
+    if "\x00" in cleaned:
+        raise ValidationError("La carpeta destino contiene caracteres no permitidos.")
+
+    candidate = Path(cleaned).expanduser()
+    try:
+        exists = candidate.exists()
+        is_dir = candidate.is_dir() if exists else False
+    except OSError as exc:
+        raise ValidationError(f"La ruta destino '{cleaned}' no es válida: {exc}") from exc
+
+    if exists and not is_dir:
+        raise ValidationError(
+            f"La ruta destino '{candidate}' apunta a un archivo existente, no a una carpeta."
+        )
+    return candidate
+
+
 def normalize_config(config: ScaffoldConfig) -> ScaffoldConfig:
     """Valida y normaliza todos los campos de `ScaffoldConfig` en un único punto."""
     from .config import ScaffoldConfig as _ScaffoldConfig

@@ -57,10 +57,11 @@ sdd-init
 
 El asistente te guiará paso a paso:
 1. **Nombre del proyecto** (ej. `mi-proyecto-sdd`).
-2. **IDE(s) o agente(s)** (puedes elegir varios separados por coma, ej. `1,2,7`, o `all`, o **Enter** para OpenCode por defecto).
-3. **Servidores MCP opcionales** (cuando alguno de los IDEs elegidos gestiona MCP a nivel de proyecto).
-4. **Tipo de desarrollo (`--type`)** (`general`, `api`, `web`, `microservice`, `desktop` o `cli`; Enter = `general`), que adapta las guías arquitectónicas de `constitution.md`, `spec.md`, `plan.md` y `tasks.md`.
-5. **Perfil de stack (`--preset`)** (`generic`, `python`, `node`, `go`, `rust`, `java`, `dotnet` o `php`; Enter = `generic`), que además genera el scaffolding inicial del lenguaje elegido.
+2. **Carpeta destino** (cuando no se pasa `--output`; puedes escribir una ruta, arrastrar una carpeta a la terminal o pulsar **Enter** para usar tu carpeta guardada o el directorio actual).
+3. **IDE(s) o agente(s)** (puedes elegir varios separados por coma, ej. `1,2,7`, o `all`, o **Enter** para OpenCode por defecto).
+4. **Servidores MCP opcionales** (cuando alguno de los IDEs elegidos gestiona MCP a nivel de proyecto).
+5. **Tipo de desarrollo (`--type`)** (`general`, `api`, `web`, `microservice`, `desktop` o `cli`; Enter = `general`), que adapta las guías arquitectónicas de `constitution.md`, `spec.md`, `plan.md` y `tasks.md`.
+6. **Perfil de stack (`--preset`)** (`generic`, `python`, `node`, `go`, `rust`, `java`, `dotnet` o `php`; Enter = `generic`), que además genera el scaffolding inicial del lenguaje elegido.
 
 Al finalizar, muestra el árbol generado y un resumen de **Próximos pasos** adaptado al IDE elegido.
 
@@ -137,8 +138,8 @@ sdd-init sync-mcp ./mi-api
 ### 6. Preferencias personales (`config`) y autocompletado de shell (`completion`)
 
 ```bash
-# Guardar tus valores por defecto en ~/.sdd-init.toml
-sdd-init config --ide opencode,antigravity --mcp filesystem,context7 --type api --preset python
+# Guardar tus valores por defecto en ~/.sdd-init.toml (incluyendo carpeta destino)
+sdd-init config --output ~/Proyectos --ide opencode,antigravity --mcp filesystem,context7 --type api --preset python
 
 # Consultar o restablecer preferencias
 sdd-init config

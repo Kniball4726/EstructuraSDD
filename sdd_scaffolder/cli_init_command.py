@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TextIO
+from collections.abc import Callable
+from pathlib import Path
+from typing import TextIO, TypeVar
 
 from ._version import __version__
 from .app_types import APP_TYPES, DEFAULT_APP_TYPE
@@ -16,11 +18,12 @@ from .cli_prompts import (
     prompt_exit_pause,
     prompt_ide_selection,
     prompt_mcp_selection,
+    prompt_output_dir,
     prompt_preset_selection,
     prompt_project_name,
 )
 from .cli_style import CliStyler, resolve_color_enabled
-from .config import DEFAULT_SRC_DIR, ScaffoldConfig
+from .config import DEFAULT_SRC_DIR, ScaffoldConfig, ScaffoldResult
 from .generator import ProjectExistsError, create_sdd_project
 from .ide_profiles import DEFAULT_IDES, IDE_PROFILES
 from .mcp_catalog import DEFAULT_MCPS, MCP_CATALOG, ides_support_project_mcp
@@ -32,8 +35,28 @@ from .validators import (
     validate_app_type,
     validate_ides,
     validate_mcps,
+    validate_output_dir,
     validate_preset_name,
 )
+
+_T = TypeVar("_T")
+
+
+def _resolve_option(
+    cli_value: str | None,
+    pref_value: _T | None,
+    default_value: _T,
+    *,
+    interactive: bool,
+    parse_fn: Callable[[str], _T],
+    prompt_fn: Callable[[], _T],
+) -> _T:
+    """Resuelve una opción con prioridad: flag CLI -> prompt interactivo -> preferencia -> defecto."""
+    if cli_value is not None:
+        return parse_fn(cli_value)
+    if interactive:
+        return prompt_fn()
+    return pref_value if pref_value is not None else default_value
 
 
 def _resolve_init_config(
@@ -60,63 +83,77 @@ def _resolve_init_config(
         if not interactive_mode
         else prompt_project_name(input_fn=input_fn, err_stream=err_stream, styler=err_style)
     )
-
-    if args.ide is not None:
-        selected_ides = validate_ides(args.ide)
-    elif interactive_mode:
-        selected_ides = prompt_ide_selection(
+    base_dir = _resolve_option(
+        args.output,
+        prefs.output_dir,
+        Path.cwd(),
+        interactive=interactive_mode,
+        parse_fn=validate_output_dir,
+        prompt_fn=lambda: prompt_output_dir(
+            input_fn=input_fn,
+            out_stream=out_stream,
+            err_stream=err_stream,
+            styler=out_style,
+            default_dir=prefs.output_dir,
+        ),
+    )
+    selected_ides = _resolve_option(
+        args.ide,
+        prefs.ides,
+        DEFAULT_IDES,
+        interactive=interactive_mode,
+        parse_fn=validate_ides,
+        prompt_fn=lambda: prompt_ide_selection(
             input_fn=input_fn,
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
             default_ides=prefs.ides,
-        )
-    else:
-        selected_ides = prefs.ides if prefs.ides is not None else DEFAULT_IDES
-
-    if args.mcp is not None:
-        selected_mcps = validate_mcps(args.mcp)
-    elif interactive_mode and ides_support_project_mcp(selected_ides):
-        selected_mcps = prompt_mcp_selection(
+        ),
+    )
+    supports_mcp = ides_support_project_mcp(selected_ides)
+    selected_mcps = _resolve_option(
+        args.mcp,
+        prefs.mcps if supports_mcp else None,
+        DEFAULT_MCPS,
+        interactive=interactive_mode and supports_mcp,
+        parse_fn=validate_mcps,
+        prompt_fn=lambda: prompt_mcp_selection(
             input_fn=input_fn,
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
             default_mcps=prefs.mcps,
-        )
-    else:
-        selected_mcps = (
-            prefs.mcps
-            if prefs.mcps is not None and ides_support_project_mcp(selected_ides)
-            else DEFAULT_MCPS
-        )
-
-    if args.app_type is not None:
-        selected_app_type = validate_app_type(args.app_type)
-    elif interactive_mode:
-        selected_app_type = prompt_app_type_selection(
+        ),
+    )
+    selected_app_type = _resolve_option(
+        args.app_type,
+        prefs.app_type,
+        DEFAULT_APP_TYPE,
+        interactive=interactive_mode,
+        parse_fn=validate_app_type,
+        prompt_fn=lambda: prompt_app_type_selection(
             input_fn=input_fn,
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
             default_app_type=prefs.app_type,
-        )
-    else:
-        selected_app_type = prefs.app_type if prefs.app_type is not None else DEFAULT_APP_TYPE
-
-    if args.preset is not None:
-        selected_preset = validate_preset_name(args.preset)
-    elif interactive_mode:
-        selected_preset = prompt_preset_selection(
+        ),
+    )
+    selected_preset = _resolve_option(
+        args.preset,
+        prefs.preset,
+        DEFAULT_PRESET_NAME,
+        interactive=interactive_mode,
+        parse_fn=validate_preset_name,
+        prompt_fn=lambda: prompt_preset_selection(
             input_fn=input_fn,
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
             default_preset=prefs.preset,
-        )
-    else:
-        selected_preset = prefs.preset if prefs.preset is not None else DEFAULT_PRESET_NAME
-
+        ),
+    )
     effective_src_dir = (
         args.src_dir
         if args.src_dir is not None
@@ -125,7 +162,7 @@ def _resolve_init_config(
 
     config = ScaffoldConfig(
         project_name=project_name,
-        base_dir=args.output,
+        base_dir=base_dir,
         src_dir=effective_src_dir,
         ides=selected_ides,
         mcps=selected_mcps,
@@ -136,6 +173,41 @@ def _resolve_init_config(
         overwrite=args.force,
     )
     return config, args.dry_run, interactive_mode, out_style, err_style
+
+
+def _print_init_summary(
+    config: ScaffoldConfig,
+    result: ScaffoldResult,
+    out_stream: TextIO,
+    out_style: CliStyler,
+) -> None:
+    """Imprime el resumen del scaffolding creado, el árbol de directorios y próximos pasos."""
+    ide_names = ", ".join(IDE_PROFILES[key].display_name for key in config.ides)
+    print(
+        out_style.success(
+            f"\nScaffolding SDD creado correctamente en: {result.project_root.resolve()}"
+        ),
+        file=out_stream,
+    )
+    print(f"Entorno(s) configurado(s): {ide_names}", file=out_stream)
+    if config.app_type != DEFAULT_APP_TYPE:
+        print(
+            f"Tipo de desarrollo: {APP_TYPES[config.app_type].display_name}",
+            file=out_stream,
+        )
+    if config.mcps:
+        mcp_names = ", ".join(MCP_CATALOG[key].display_name for key in config.mcps)
+        print(f"Servidores MCP preconfigurados: {mcp_names}", file=out_stream)
+    print("", file=out_stream)
+    print(
+        format_directory_tree(
+            result.project_root,
+            encoding=getattr(out_stream, "encoding", "utf-8"),
+        ),
+        file=out_stream,
+    )
+    print("", file=out_stream)
+    print(format_next_steps(result.project_root, config.ides, out_style), file=out_stream)
 
 
 def run_init_command(
@@ -185,32 +257,7 @@ def run_init_command(
             prompt_exit_pause(input_fn=input_fn, styler=err_style)
         return 1
 
-    ide_names = ", ".join(IDE_PROFILES[key].display_name for key in config.ides)
-    print(
-        out_style.success(
-            f"\nScaffolding SDD creado correctamente en: {result.project_root.resolve()}"
-        ),
-        file=out_stream,
-    )
-    print(f"Entorno(s) configurado(s): {ide_names}", file=out_stream)
-    if config.app_type != DEFAULT_APP_TYPE:
-        print(
-            f"Tipo de desarrollo: {APP_TYPES[config.app_type].display_name}",
-            file=out_stream,
-        )
-    if config.mcps:
-        mcp_names = ", ".join(MCP_CATALOG[key].display_name for key in config.mcps)
-        print(f"Servidores MCP preconfigurados: {mcp_names}", file=out_stream)
-    print("", file=out_stream)
-    print(
-        format_directory_tree(
-            result.project_root,
-            encoding=getattr(out_stream, "encoding", "utf-8"),
-        ),
-        file=out_stream,
-    )
-    print("", file=out_stream)
-    print(format_next_steps(result.project_root, config.ides, out_style), file=out_stream)
+    _print_init_summary(config, result, out_stream, out_style)
     if interactive_mode:
         prompt_exit_pause(input_fn=input_fn, styler=out_style)
     return 0
