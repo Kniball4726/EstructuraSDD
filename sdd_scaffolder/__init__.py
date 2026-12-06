@@ -10,6 +10,7 @@ from .app_types import (
     parse_app_type_selection,
 )
 from .blueprint import build_scaffold_plan
+from .cli_completion import SUPPORTED_SHELLS, render_shell_completion
 from .config import (
     DEFAULT_AGENT_DIRS,
     DEFAULT_AGENT_SUBDIRS,
@@ -31,8 +32,12 @@ from .doctor import (
 from .extensions import (
     IdeAdditionResult,
     McpAdditionResult,
+    McpRemovalResult,
+    McpSyncResult,
     add_ides_to_project,
     add_mcps_to_project,
+    remove_mcps_from_project,
+    sync_mcps_across_ides,
 )
 from .generator import ProjectExistsError, create_sdd_project
 from .git_ops import GitInitError, init_git_repository
@@ -55,6 +60,12 @@ from .mcp_catalog import (
 from .presets import DEFAULT_PRESET_NAME, PRESET_ORDER, PRESETS, ProjectPreset, get_preset
 from .specs import InvalidProjectError, add_spec_iteration, find_next_spec_id
 from .stack_builders import StackArtifacts, build_stack_artifacts
+from .user_prefs import (
+    UserPreferences,
+    load_user_preferences,
+    reset_user_preferences,
+    save_user_preferences,
+)
 from .validators import ValidationError
 
 __all__ = [
@@ -76,13 +87,16 @@ __all__ = [
     "MCP_ORDER",
     "PRESETS",
     "PRESET_ORDER",
+    "SUPPORTED_SHELLS",
     "AppTypeProfile",
     "GitInitError",
     "IdeAdditionResult",
     "IdeProfile",
     "InvalidProjectError",
     "McpAdditionResult",
+    "McpRemovalResult",
     "McpServerDef",
+    "McpSyncResult",
     "ProjectAudit",
     "ProjectExistsError",
     "ProjectPreset",
@@ -92,6 +106,7 @@ __all__ = [
     "SpecAudit",
     "SpecResult",
     "StackArtifacts",
+    "UserPreferences",
     "ValidationError",
     "add_ides_to_project",
     "add_mcps_to_project",
@@ -108,7 +123,13 @@ __all__ = [
     "get_preset",
     "ides_support_project_mcp",
     "init_git_repository",
+    "load_user_preferences",
     "parse_app_type_selection",
     "parse_ide_selection",
     "parse_mcp_selection",
+    "remove_mcps_from_project",
+    "render_shell_completion",
+    "reset_user_preferences",
+    "save_user_preferences",
+    "sync_mcps_across_ides",
 ]

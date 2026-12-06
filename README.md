@@ -116,19 +116,43 @@ sdd-init add-ide ./mi-api --ide cursor,claude-code --mcp filesystem,context7
 sdd-init add-ide
 ```
 
-### 5. Agregar servidores MCP a un proyecto existente (`add-mcp`)
+### 5. Gestionar servidores MCP en un proyecto existente (`add-mcp`, `remove-mcp`, `sync-mcp`)
 
-Fusiona nuevos servidores MCP en los archivos nativos de los IDEs detectados (`opencode.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`) preservando tus servidores personalizados:
+Fusiona, elimina o sincroniza servidores MCP en los archivos nativos de los IDEs detectados (`opencode.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`) preservando tus servidores personalizados:
 
 ```bash
-# Detecta automáticamente los IDEs compatibles del proyecto
+# Agregar servidores MCP a los IDEs compatibles del proyecto
 sdd-init add-mcp ./mi-api --mcp github,postgres
 
-# O limita a IDEs concretos
+# Limitar a IDEs concretos
 sdd-init add-mcp ./mi-api --mcp sqlite --ide opencode,cursor
+
+# Eliminar uno o más servidores MCP (admite --dry-run)
+sdd-init remove-mcp ./mi-api --mcp postgres
+
+# Sincronizar la unión de MCPs activos entre todos los IDEs del proyecto
+sdd-init sync-mcp ./mi-api
 ```
 
-### 6. Auditar un proyecto existente (`status` / `doctor`)
+### 6. Preferencias personales (`config`) y autocompletado de shell (`completion`)
+
+```bash
+# Guardar tus valores por defecto en ~/.sdd-init.toml
+sdd-init config --ide opencode,antigravity --mcp filesystem,context7 --type api --preset python
+
+# Consultar o restablecer preferencias
+sdd-init config
+sdd-init config --reset
+
+# Activar autocompletado con Tab
+eval "$(sdd-init completion bash)"                                        # Bash
+eval "$(sdd-init completion zsh)"                                         # Zsh
+sdd-init completion powershell | Out-String | Invoke-Expression           # PowerShell
+```
+
+### 7. Auditar un proyecto existente (`status` / `doctor`)
+
+Valida estructura SDD, sintaxis JSON/TOML de archivos de configuración, avance de tareas y placeholders pendientes:
 
 ```bash
 # Resumen informativo: IDEs detectados, archivos faltantes y avance de tareas
@@ -143,7 +167,7 @@ sdd-init doctor ./mi-api --json
 
 *(Todos los comandos respetan `NO_COLOR`, aceptan `--no-color` para desactivar colores ANSI y `--no-banner` para ocultar el banner de bienvenida en los menús interactivos y en `list`.)*
 
-### 7. Ayuda y versión
+### 8. Ayuda y versión
 
 ```bash
 sdd-init --version
@@ -254,8 +278,8 @@ git push origin master v1.2.0
 - **Dominio y catálogos:** `config.py`, `app_types.py`, `presets.py`, `ide_profiles.py`, `mcp_catalog.py`, `validators.py`, `suggestions.py`
 - **Plantillas y renderizado:** `template_loader.py`, `templates.py`, `spec_templates.py`, `mcp_renderers.py`, `mcp_merger.py`
 - **Constructores por IDE y Stack:** `builders/` (`context.py`, `prompts.py`, `agent_clis.py`, `editor_suites.py`), `ide_builders.py`, `stack_builders/` (`context.py`, `scripting_stacks.py`, `compiled_stacks.py`), `blueprint.py`
-- **Servicios de proyecto:** `project_discovery.py`, `generator.py`, `specs.py`, `doctor.py`, `doctor_models.py`, `doctor_report.py`, `ide_extension.py`, `mcp_extension.py`, `git_ops.py`
-- **Capa CLI y presentación:** `cli.py`, `cli_parsers.py`, `cli_extension_parsers.py`, `cli_init_command.py`, `cli_extension_commands.py`, `cli_inspect_commands.py`, `cli_prompts.py`, `cli_banner.py`, `cli_presentation.py`, `cli_style.py`, `tree_formatter.py`
+- **Servicios de proyecto:** `project_discovery.py`, `generator.py`, `specs.py`, `doctor.py`, `doctor_models.py`, `doctor_checks.py`, `doctor_report.py`, `ide_extension.py`, `mcp_extension.py`, `mcp_ops.py`, `mcp_sync.py`, `user_prefs.py`, `git_ops.py`
+- **Capa CLI y presentación:** `cli.py`, `cli_parsers.py`, `cli_extension_parsers.py`, `cli_init_command.py`, `cli_extension_commands.py`, `cli_mcp_commands.py`, `cli_inspect_commands.py`, `cli_config_command.py`, `cli_completion.py`, `cli_prompts.py`, `cli_banner.py`, `cli_presentation.py`, `cli_style.py`, `tree_formatter.py`
 
 ### Entorno local
 

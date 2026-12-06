@@ -20,6 +20,8 @@ def audit_to_dict(audit: ProjectAudit) -> dict[str, object]:
         ),
         "detected_ides": list(audit.detected_ides),
         "missing_items": list(audit.missing_items),
+        "config_errors": list(audit.config_errors),
+        "warnings": list(audit.warnings),
         "specs": [
             {
                 "spec_id": spec.spec_id,
@@ -72,6 +74,16 @@ def format_audit_report(audit: ProjectAudit, styler: CliStyler | None = None) ->
         lines.append(f"\n{style.warn('Elementos faltantes:')}")
         for item in audit.missing_items:
             lines.append(f"  - {item}")
+
+    if audit.config_errors:
+        lines.append(f"\n{style.error('Errores de configuración:')}")
+        for err in audit.config_errors:
+            lines.append(f"  - {err}")
+
+    if audit.warnings:
+        lines.append(f"\n{style.warn('Advertencias:')}")
+        for warning in audit.warnings:
+            lines.append(f"  - {warning}")
 
     lines.append(f"\nEspecificaciones ({len(audit.specs)}):")
     if not audit.specs:

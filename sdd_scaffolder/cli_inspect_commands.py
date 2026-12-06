@@ -6,7 +6,8 @@ from typing import TextIO
 
 from ._version import __version__
 from .cli_banner import print_welcome_banner
-from .cli_parsers import build_audit_parser, build_list_parser
+from .cli_completion import render_shell_completion
+from .cli_parsers import build_audit_parser, build_completion_parser, build_list_parser
 from .cli_presentation import format_catalog_list
 from .cli_style import CliStyler, resolve_color_enabled
 from .doctor import audit_sdd_project, format_audit_json, format_audit_report
@@ -56,4 +57,25 @@ def run_audit_command(
 
     if command_name == "doctor" and not audit.is_healthy:
         return 1
+    return 0
+
+
+def run_completion_command(
+    args_list: list[str],
+    out_stream: TextIO,
+    err_stream: TextIO,
+    *,
+    force_no_color: bool = False,
+) -> int:
+    """Imprime el script de autocompletado de shell (`bash`, `zsh` o `powershell`)."""
+    args = build_completion_parser().parse_args(args_list)
+    err_style = CliStyler(
+        resolve_color_enabled(err_stream, no_color=force_no_color or args.no_color)
+    )
+    try:
+        script = render_shell_completion(args.shell)
+    except ValueError as exc:
+        print(err_style.error(f"Error: {exc}"), file=err_stream)
+        return 1
+    print(script, end="", file=out_stream)
     return 0

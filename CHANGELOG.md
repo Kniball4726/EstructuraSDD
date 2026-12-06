@@ -4,6 +4,14 @@ Todos los cambios relevantes de **sdd-scaffolder (`sdd-init`)** se documentan en
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.4.0] - 2026-12-05
+
+### Agregado
+- **Auditoría profunda en `status` y `doctor`:** validación de sintaxis JSON/TOML en archivos de configuración de IDEs/MCP (`opencode.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.grok/config.toml`, `.codex/config.toml`) con fallos explícitos en `config_errors`, más advertencias (`warnings`) por specs sin tareas o marcadores placeholder sin completar (también en `--json`).
+- **Preferencias de usuario (`~/.sdd-init.toml`) y subcomando `config`:** guarda y reutiliza tus IDEs, MCPs, tipo de desarrollo, stack y `src-dir` favoritos por defecto en modo interactivo y no interactivo (`sdd-init config --ide ... --preset ...`, `sdd-init config --reset`, personalizable con `SDD_INIT_CONFIG`).
+- **Mantenimiento de MCPs (`remove-mcp` y `sync-mcp`):** elimina servidores MCP en todos los formatos nativos (JSON y TOML) y sincroniza la unión de servidores activos entre todos los IDEs de un mismo proyecto (ambos con `--dry-run`).
+- **Autocompletado de shell (`completion`):** genera scripts sin dependencias externas para `bash`, `zsh` y `powershell` (`sdd-init completion powershell|bash|zsh`).
+
 ## [1.3.0] - 2026-12-05
 
 ### Agregado
@@ -68,6 +76,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Agregado
 - Versión inicial de `sdd-scaffolder` con soporte para 8 IDEs/agentes (`opencode`, `antigravity`, `spec-kit`, `claude-code`, `cursor`, `vscode-copilot`, `codex`, `grok`), perfiles `generic`/`python`/`node`, subcomando `add-spec`, soporte `--git`, plantillas externas `.tmpl`, CI multiplataforma y compilación standalone con PyInstaller.
 
+[1.4.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.1.1...v1.2.0

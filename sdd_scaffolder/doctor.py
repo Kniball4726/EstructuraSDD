@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .doctor_checks import collect_audit_warnings, validate_project_config_files
 from .doctor_models import ProjectAudit, SpecAudit
 from .doctor_report import audit_to_dict, format_audit_json, format_audit_report
 from .project_discovery import InvalidProjectError, detect_ides, find_constitution_path
@@ -77,10 +78,16 @@ def audit_sdd_project(project_root: Path) -> ProjectAudit:
             if entry.is_dir():
                 specs.append(_audit_spec_dir(entry))
 
+    specs_tuple = tuple(specs)
+    config_errors = validate_project_config_files(resolved)
+    warnings = collect_audit_warnings(resolved, constitution, specs_tuple)
+
     return ProjectAudit(
         project_root=resolved,
         constitution_path=constitution,
         detected_ides=detect_ides(resolved),
         missing_items=tuple(missing),
-        specs=tuple(specs),
+        specs=specs_tuple,
+        config_errors=config_errors,
+        warnings=warnings,
     )

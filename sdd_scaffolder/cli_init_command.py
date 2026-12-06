@@ -19,12 +19,13 @@ from .cli_prompts import (
     prompt_project_name,
 )
 from .cli_style import CliStyler, resolve_color_enabled
-from .config import ScaffoldConfig
+from .config import DEFAULT_SRC_DIR, ScaffoldConfig
 from .generator import ProjectExistsError, create_sdd_project
 from .ide_profiles import DEFAULT_IDES, IDE_PROFILES
 from .mcp_catalog import DEFAULT_MCPS, MCP_CATALOG, ides_support_project_mcp
 from .presets import DEFAULT_PRESET_NAME
 from .tree_formatter import format_directory_tree
+from .user_prefs import load_user_preferences
 from .validators import (
     ValidationError,
     validate_app_type,
@@ -47,6 +48,7 @@ def _resolve_init_config(
     no_color = force_no_color or args.no_color
     out_style = CliStyler(resolve_color_enabled(out_stream, no_color=no_color))
     err_style = CliStyler(resolve_color_enabled(err_stream, no_color=no_color))
+    prefs = load_user_preferences()
 
     interactive_mode = args.project_name is None
     if interactive_mode:
@@ -66,9 +68,10 @@ def _resolve_init_config(
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
+            default_ides=prefs.ides,
         )
     else:
-        selected_ides = DEFAULT_IDES
+        selected_ides = prefs.ides if prefs.ides is not None else DEFAULT_IDES
 
     if args.mcp is not None:
         selected_mcps = validate_mcps(args.mcp)
@@ -78,9 +81,14 @@ def _resolve_init_config(
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
+            default_mcps=prefs.mcps,
         )
     else:
-        selected_mcps = DEFAULT_MCPS
+        selected_mcps = (
+            prefs.mcps
+            if prefs.mcps is not None and ides_support_project_mcp(selected_ides)
+            else DEFAULT_MCPS
+        )
 
     if args.app_type is not None:
         selected_app_type = validate_app_type(args.app_type)
@@ -90,9 +98,10 @@ def _resolve_init_config(
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
+            default_app_type=prefs.app_type,
         )
     else:
-        selected_app_type = DEFAULT_APP_TYPE
+        selected_app_type = prefs.app_type if prefs.app_type is not None else DEFAULT_APP_TYPE
 
     if args.preset is not None:
         selected_preset = validate_preset_name(args.preset)
@@ -102,14 +111,21 @@ def _resolve_init_config(
             out_stream=out_stream,
             err_stream=err_stream,
             styler=out_style,
+            default_preset=prefs.preset,
         )
     else:
-        selected_preset = DEFAULT_PRESET_NAME
+        selected_preset = prefs.preset if prefs.preset is not None else DEFAULT_PRESET_NAME
+
+    effective_src_dir = (
+        args.src_dir
+        if args.src_dir is not None
+        else (prefs.src_dir if prefs.src_dir is not None else DEFAULT_SRC_DIR)
+    )
 
     config = ScaffoldConfig(
         project_name=project_name,
         base_dir=args.output,
-        src_dir=args.src_dir,
+        src_dir=effective_src_dir,
         ides=selected_ides,
         mcps=selected_mcps,
         preset=selected_preset,

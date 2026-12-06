@@ -12,17 +12,25 @@ from .cli_commands import (
     run_add_mcp_command,
     run_add_spec_command,
     run_audit_command,
+    run_completion_command,
+    run_config_command,
     run_init_command,
     run_list_command,
+    run_remove_mcp_command,
+    run_sync_mcp_command,
 )
 from .cli_parsers import (
     build_add_ide_parser,
     build_add_mcp_parser,
     build_add_spec_parser,
     build_audit_parser,
+    build_completion_parser,
+    build_config_parser,
     build_init_parser,
     build_list_parser,
     build_parser,
+    build_remove_mcp_parser,
+    build_sync_mcp_parser,
 )
 from .cli_prompts import (
     InputFn,
@@ -38,11 +46,15 @@ from .suggestions import find_closest_match
 KNOWN_SUBCOMMANDS: tuple[str, ...] = (
     "init",
     "list",
+    "config",
     "add-spec",
     "add-ide",
     "add-mcp",
+    "remove-mcp",
+    "sync-mcp",
     "status",
     "doctor",
+    "completion",
 )
 
 __all__ = [
@@ -52,9 +64,13 @@ __all__ = [
     "build_add_mcp_parser",
     "build_add_spec_parser",
     "build_audit_parser",
+    "build_completion_parser",
+    "build_config_parser",
     "build_init_parser",
     "build_list_parser",
     "build_parser",
+    "build_remove_mcp_parser",
+    "build_sync_mcp_parser",
     "main",
     "prompt_app_type_selection",
     "prompt_ide_selection",
@@ -88,6 +104,16 @@ def main(
     if args and args[0] == "list":
         return run_list_command(args[1:], out_stream, force_no_color=force_no_color)
 
+    if args and args[0] == "config":
+        return run_config_command(
+            args[1:], out_stream, err_stream, force_no_color=force_no_color
+        )
+
+    if args and args[0] == "completion":
+        return run_completion_command(
+            args[1:], out_stream, err_stream, force_no_color=force_no_color
+        )
+
     if args and args[0] == "add-spec":
         return run_add_spec_command(
             args[1:], out_stream, err_stream, force_no_color=force_no_color
@@ -101,6 +127,16 @@ def main(
     if args and args[0] == "add-mcp":
         return run_add_mcp_command(
             args[1:], input_fn, out_stream, err_stream, force_no_color=force_no_color
+        )
+
+    if args and args[0] == "remove-mcp":
+        return run_remove_mcp_command(
+            args[1:], out_stream, err_stream, force_no_color=force_no_color
+        )
+
+    if args and args[0] == "sync-mcp":
+        return run_sync_mcp_command(
+            args[1:], out_stream, err_stream, force_no_color=force_no_color
         )
 
     if args and args[0] in {"status", "doctor"}:

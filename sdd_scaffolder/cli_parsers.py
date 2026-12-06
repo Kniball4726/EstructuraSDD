@@ -7,6 +7,8 @@ from pathlib import Path
 
 from ._version import __version__
 from .app_types import APP_TYPE_ORDER, DEFAULT_APP_TYPE
+from .cli_completion import SUPPORTED_SHELLS
+from .cli_config_command import build_config_parser
 from .cli_extension_parsers import (
     add_no_banner_argument,
     add_no_color_argument,
@@ -15,6 +17,8 @@ from .cli_extension_parsers import (
     build_add_ide_parser,
     build_add_mcp_parser,
     build_add_spec_parser,
+    build_remove_mcp_parser,
+    build_sync_mcp_parser,
 )
 from .config import DEFAULT_SRC_DIR
 from .ide_profiles import IDE_ORDER
@@ -26,9 +30,13 @@ __all__ = [
     "build_add_mcp_parser",
     "build_add_spec_parser",
     "build_audit_parser",
+    "build_completion_parser",
+    "build_config_parser",
     "build_init_parser",
     "build_list_parser",
     "build_parser",
+    "build_remove_mcp_parser",
+    "build_sync_mcp_parser",
 ]
 
 
@@ -42,7 +50,8 @@ def build_init_parser() -> argparse.ArgumentParser:
         prog="sdd-init",
         description=(
             "Genera automáticamente el scaffolding de Spec-Driven Development (SDD). "
-            "Subcomandos disponibles: 'list', 'add-spec', 'add-ide', 'add-mcp', 'status' y 'doctor'."
+            "Subcomandos: 'list', 'config', 'add-spec', 'add-ide', 'add-mcp', "
+            "'remove-mcp', 'sync-mcp', 'status', 'doctor' y 'completion'."
         ),
         epilog=(
             "Ejemplos:\n"
@@ -94,7 +103,7 @@ def build_init_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--src-dir",
-        default=DEFAULT_SRC_DIR,
+        default=None,
         help=f"Nombre de la carpeta para el código fuente (por defecto: {DEFAULT_SRC_DIR}).",
     )
     parser.add_argument(
@@ -157,6 +166,21 @@ def build_audit_parser(command_name: str) -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="Imprime el resultado de la auditoría en formato JSON estructurado.",
+    )
+    add_no_color_argument(parser)
+    return parser
+
+
+def build_completion_parser() -> argparse.ArgumentParser:
+    """Construye el parser de argumentos para `sdd-init completion`."""
+    shells = ", ".join(SUPPORTED_SHELLS)
+    parser = argparse.ArgumentParser(
+        prog="sdd-init completion",
+        description=f"Genera scripts de autocompletado de shell ({shells}).",
+    )
+    parser.add_argument(
+        "shell",
+        help=f"Shell objetivo: {shells}.",
     )
     add_no_color_argument(parser)
     return parser
