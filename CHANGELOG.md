@@ -4,6 +4,11 @@ Todos los cambios relevantes de **sdd-scaffolder (`sdd-init`)** se documentan en
 
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.4.1] - 2026-12-05
+
+### Agregado
+- Pausa final (`Presiona Enter para salir...`) al terminar el flujo interactivo de `sdd-init` para que la ventana de consola no se cierre de golpe al ejecutar el binario standalone (sin afectar llamadas no interactivas, scripts ni pipes).
+
 ## [1.4.0] - 2026-12-05
 
 ### Agregado
@@ -76,6 +81,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Agregado
 - Versión inicial de `sdd-scaffolder` con soporte para 8 IDEs/agentes (`opencode`, `antigravity`, `spec-kit`, `claude-code`, `cursor`, `vscode-copilot`, `codex`, `grok`), perfiles `generic`/`python`/`node`, subcomando `add-spec`, soporte `--git`, plantillas externas `.tmpl`, CI multiplataforma y compilación standalone con PyInstaller.
 
+[1.4.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Kniball4726/EstructuraSDD/compare/v1.2.0...v1.2.1
